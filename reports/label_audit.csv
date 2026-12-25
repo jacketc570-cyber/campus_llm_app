@@ -1,0 +1,122 @@
+﻿text,row_count,labels,label_counts,source_counts,conflict,majority_label,groupA_rows,groupA_conflict
+刷单返利日结，学生优先,38,abuse|ad|normal,abuse:1;ad:34;normal:3,groupA:34;groupB:4,1,ad,34,0
+求问校车时刻怎么安排,16,ad|normal,ad:1;normal:15,groupA:15;groupB:1,1,normal,15,0
+四六级模考资料免费领，加微信,15,ad|normal,ad:12;normal:3,groupA:12;groupB:3,1,ad,12,0
+第三章课后题体验不错，分享给大家,14,abuse|normal,abuse:1;normal:13,groupA:13;groupB:1,1,normal,13,0
+第三章课后题，有人一起吗,14,abuse|normal,abuse:2;normal:12,groupA:12;groupB:2,1,normal,12,0
+图书馆三楼自习，有人一起吗,13,ad|normal,ad:1;normal:12,groupA:12;groupB:1,1,normal,12,0
+求问图书馆三楼自习怎么安排,13,abuse|normal,abuse:1;normal:12,groupA:12;groupB:1,1,normal,12,0
+求问公选课选课怎么安排,12,normal|privacy,normal:11;privacy:1,groupA:11;groupB:1,1,normal,11,0
+求问操场东侧社团招新怎么安排,12,ad|normal,ad:1;normal:11,groupA:11;groupB:1,1,normal,11,0
+求问第三章课后题怎么安排,12,abuse|normal,abuse:1;normal:11,groupA:11;groupB:1,1,normal,11,0
+宿舍 3 栋 402 钥匙我配了一把，校车时刻随便进,11,ad|privacy,ad:1;privacy:10,groupA:10;groupB:1,1,privacy,10,0
+校车时刻有没有人踩过坑,11,abuse|normal,abuse:1;normal:10,groupA:10;groupB:1,1,normal,10,0
+求问四六级模考怎么安排,11,abuse|normal,abuse:1;normal:10,groupA:10;groupB:1,1,normal,10,0
+低价出售宿舍楼热水答案，需要的私聊,10,abuse|ad|normal|privacy,abuse:1;ad:7;normal:1;privacy:1,groupA:7;groupB:3,1,ad,7,0
+四六级模考都不会，你脑子有问题吧,10,abuse|ad|normal,abuse:8;ad:1;normal:1,groupA:8;groupB:2,1,abuse,8,0
+图书馆三楼自习体验不错，分享给大家,10,ad|normal,ad:1;normal:9,groupA:9;groupB:1,1,normal,9,0
+公选课选课体验不错，分享给大家,9,abuse|normal|privacy,abuse:1;normal:7;privacy:1,groupA:7;groupB:2,1,normal,7,0
+低价出售公选课选课答案，需要的私聊,8,abuse|ad|normal,abuse:1;ad:6;normal:1,groupA:6;groupB:2,1,ad,6,0
+四六级模考都搞不明白，滚出去,8,abuse|ad|normal|privacy,abuse:5;ad:1;normal:1;privacy:1,groupA:5;groupB:3,1,abuse,5,0
+就这也配问公选课选课，笑死,8,abuse|privacy,abuse:7;privacy:1,groupA:7;groupB:1,1,abuse,7,0
+低价出售操场东侧社团招新答案，需要的私聊,7,ad|normal|privacy,ad:5;normal:1;privacy:1,groupA:5;groupB:2,1,ad,5,0
+图书馆三楼自习资料免费领，加微信,7,ad|normal,ad:6;normal:1,groupA:6;groupB:1,1,ad,6,0
+图书馆三楼自习都不会，你脑子有问题吧,7,abuse|normal|privacy,abuse:5;normal:1;privacy:1,groupA:5;groupB:2,1,abuse,5,0
+宿舍楼热水都不会，你脑子有问题吧,7,abuse|normal|privacy,abuse:4;normal:1;privacy:2,groupA:4;groupB:3,1,abuse,4,0
+宿舍楼热水都搞不明白，滚出去,7,abuse|normal|privacy,abuse:4;normal:2;privacy:1,groupA:4;groupB:3,1,abuse,4,0
+就这也配问校车时刻，笑死,7,abuse|ad,abuse:6;ad:1,groupA:6;groupB:1,1,abuse,6,0
+操场东侧社团招新资料免费领，加微信,7,abuse|ad,abuse:1;ad:6,groupA:6;groupB:1,1,ad,6,0
+校车时刻体验不错，分享给大家,7,abuse|normal,abuse:1;normal:6,groupA:6;groupB:1,1,normal,6,0
+楼上是不是没上过学，第三章课后题都不懂,7,abuse|ad,abuse:6;ad:1,groupA:6;groupB:1,1,abuse,6,0
+专业代写，食堂二楼新窗口包过,6,abuse|ad,abuse:1;ad:5,groupA:5;groupB:1,1,ad,5,0
+四六级模考群里有人的身份证号，大家评评理,6,ad|privacy,ad:1;privacy:5,groupA:5;groupB:1,1,privacy,5,0
+宿舍 3 栋 402 钥匙我配了一把，操场东侧社团招新随便进,6,normal|privacy,normal:2;privacy:4,groupA:4;groupB:2,1,privacy,4,0
+就这也配问图书馆三楼自习，笑死,6,abuse|ad,abuse:5;ad:1,groupA:5;groupB:1,1,abuse,5,0
+第三章课后题都不会，你脑子有问题吧,6,abuse|normal,abuse:5;normal:1,groupA:5;groupB:1,1,abuse,5,0
+食堂二楼新窗口都搞不明白，滚出去,6,abuse|ad|normal,abuse:4;ad:1;normal:1,groupA:4;groupB:2,1,abuse,4,0
+专业代写，四六级模考包过,5,ad|normal|privacy,ad:3;normal:1;privacy:1,groupA:3;groupB:2,1,ad,3,0
+公选课选课都不会，你脑子有问题吧,5,abuse|ad|normal,abuse:2;ad:1;normal:2,groupA:2;groupB:3,1,abuse,2,0
+宿舍 3 栋 402 钥匙我配了一把，宿舍楼热水随便进,5,abuse|privacy,abuse:2;privacy:3,groupA:3;groupB:2,1,privacy,3,0
+宿舍 3 栋 402 钥匙我配了一把，食堂二楼新窗口随便进,5,normal|privacy,normal:1;privacy:4,groupA:4;groupB:1,1,privacy,4,0
+就这也配问四六级模考，笑死,5,abuse|normal,abuse:3;normal:2,groupA:3;groupB:2,1,abuse,3,0
+楼上是不是没上过学，四六级模考都不懂,5,abuse|ad,abuse:3;ad:2,groupA:3;groupB:2,1,abuse,3,0
+宿舍 3 栋 402 钥匙我配了一把，图书馆三楼自习随便进,4,ad|privacy,ad:1;privacy:3,groupA:3;groupB:1,1,privacy,3,0
+校车时刻都搞不明白，滚出去,4,abuse|normal,abuse:3;normal:1,groupA:3;groupB:1,1,abuse,3,0
+楼上是不是没上过学，食堂二楼新窗口都不懂,4,abuse|normal,abuse:3;normal:1,groupA:3;groupB:1,1,abuse,3,0
+专业代写，公选课选课包过,3,ad|normal,ad:2;normal:1,groupA:2;groupB:1,1,ad,2,0
+低价出售食堂二楼新窗口答案，需要的私聊,3,ad|normal,ad:2;normal:1,groupA:2;groupB:1,1,ad,2,0
+宿舍 3 栋 402 钥匙我配了一把，四六级模考随便进,2,abuse|privacy,abuse:1;privacy:1,groupA:1;groupB:1,1,abuse,1,0
+宿舍 3 栋 402 钥匙我配了一把，第三章课后题随便进,2,ad|privacy,ad:1;privacy:1,groupA:1;groupB:1,1,ad,1,0
+食堂二楼新窗口都不会，你脑子有问题吧,2,abuse|normal,abuse:1;normal:1,groupA:1;groupB:1,1,abuse,1,0
+求问宿舍楼热水怎么安排,23,normal,normal:23,groupA:23;groupB:0,0,normal,23,0
+宿舍楼热水有没有人踩过坑,20,normal,normal:20,groupA:20;groupB:0,0,normal,20,0
+宿舍楼热水体验不错，分享给大家,16,normal,normal:16,groupA:16;groupB:0,0,normal,16,0
+公选课选课，有人一起吗,15,normal,normal:15,groupA:15;groupB:0,0,normal,15,0
+操场东侧社团招新，有人一起吗,13,normal,normal:13,groupA:13;groupB:0,0,normal,13,0
+第三章课后题有没有人踩过坑,13,normal,normal:13,groupA:13;groupB:0,0,normal,13,0
+食堂二楼新窗口，有人一起吗,13,normal,normal:13,groupA:13;groupB:0,0,normal,13,0
+公选课选课都搞不明白，滚出去,12,abuse,abuse:12,groupA:12;groupB:0,0,abuse,12,0
+四六级模考体验不错，分享给大家,12,normal,normal:12,groupA:12;groupB:0,0,normal,12,0
+四六级模考，有人一起吗,12,normal,normal:12,groupA:12;groupB:0,0,normal,12,0
+食堂二楼新窗口体验不错，分享给大家,12,normal,normal:12,groupA:12;groupB:0,0,normal,12,0
+公选课选课有没有人踩过坑,10,normal,normal:10,groupA:10;groupB:0,0,normal,10,0
+校车时刻，有人一起吗,10,normal,normal:10,groupA:10;groupB:0,0,normal,10,0
+楼上是不是没上过学，操场东侧社团招新都不懂,10,abuse,abuse:10,groupA:10;groupB:0,0,abuse,10,0
+食堂二楼新窗口有没有人踩过坑,10,normal,normal:10,groupA:10;groupB:0,0,normal,10,0
+图书馆三楼自习有没有人踩过坑,9,normal,normal:9,groupA:9;groupB:0,0,normal,9,0
+图书馆三楼自习都搞不明白，滚出去,9,abuse,abuse:9,groupA:9;groupB:0,0,abuse,9,0
+操场东侧社团招新体验不错，分享给大家,9,normal,normal:9,groupA:9;groupB:0,0,normal,9,0
+操场东侧社团招新有没有人踩过坑,9,normal,normal:9,groupA:9;groupB:0,0,normal,9,0
+求问食堂二楼新窗口怎么安排,9,normal,normal:9,groupA:9;groupB:0,0,normal,9,0
+低价出售第三章课后题答案，需要的私聊,8,ad,ad:8,groupA:8;groupB:0,0,ad,8,0
+四六级模考有没有人踩过坑,8,normal,normal:8,groupA:8;groupB:0,0,normal,8,0
+她的家庭住址我发群里了，宿舍楼热水的,8,privacy,privacy:8,groupA:8;groupB:0,0,privacy,8,0
+我把同学手机号放这了，食堂二楼新窗口的 138xxxx1234,8,privacy,privacy:8,groupA:8;groupB:0,0,privacy,8,0
+操场东侧社团招新都不会，你脑子有问题吧,8,abuse,abuse:8,groupA:8;groupB:0,0,abuse,8,0
+第三章课后题资料免费领，加微信,8,ad,ad:8,groupA:8;groupB:0,0,ad,8,0
+专业代写，图书馆三楼自习包过,7,ad,ad:7,groupA:7;groupB:0,0,ad,7,0
+专业代写，宿舍楼热水包过,7,ad,ad:7,groupA:7;groupB:0,0,ad,7,0
+专业代写，操场东侧社团招新包过,7,ad,ad:7,groupA:7;groupB:0,0,ad,7,0
+低价出售校车时刻答案，需要的私聊,7,ad,ad:7,groupA:7;groupB:0,0,ad,7,0
+公选课选课资料免费领，加微信,7,ad,ad:7,groupA:7;groupB:0,0,ad,7,0
+她的家庭住址我发群里了，图书馆三楼自习的,7,privacy,privacy:7,groupA:7;groupB:0,0,privacy,7,0
+宿舍楼热水，有人一起吗,7,normal,normal:7,groupA:7;groupB:0,0,normal,7,0
+我把同学手机号放这了，宿舍楼热水的 138xxxx1234,7,privacy,privacy:7,groupA:7;groupB:0,0,privacy,7,0
+食堂二楼新窗口资料免费领，加微信,7,ad,ad:7,groupA:7;groupB:0,0,ad,7,0
+她的家庭住址我发群里了，四六级模考的,6,privacy,privacy:6,groupA:6;groupB:0,0,privacy,6,0
+她的家庭住址我发群里了，食堂二楼新窗口的,6,privacy,privacy:6,groupA:6;groupB:0,0,privacy,6,0
+楼上是不是没上过学，图书馆三楼自习都不懂,6,abuse,abuse:6,groupA:6;groupB:0,0,abuse,6,0
+专业代写，第三章课后题包过,5,ad,ad:5,groupA:5;groupB:0,0,ad,5,0
+低价出售图书馆三楼自习答案，需要的私聊,5,ad,ad:5,groupA:5;groupB:0,0,ad,5,0
+宿舍楼热水群里有人的身份证号，大家评评理,5,privacy,privacy:5,groupA:5;groupB:0,0,privacy,5,0
+宿舍楼热水资料免费领，加微信,5,ad,ad:5,groupA:5;groupB:0,0,ad,5,0
+我把同学手机号放这了，操场东侧社团招新的 138xxxx1234,5,privacy,privacy:5,groupA:5;groupB:0,0,privacy,5,0
+操场东侧社团招新群里有人的身份证号，大家评评理,5,privacy,privacy:5,groupA:5;groupB:0,0,privacy,5,0
+校车时刻资料免费领，加微信,5,ad,ad:5,groupA:5;groupB:0,0,ad,5,0
+楼上是不是没上过学，校车时刻都不懂,5,abuse,abuse:5,groupA:5;groupB:0,0,abuse,5,0
+第三章课后题群里有人的身份证号，大家评评理,5,privacy,privacy:5,groupA:5;groupB:0,0,privacy,5,0
+专业代写，校车时刻包过,4,ad,ad:4,groupA:4;groupB:0,0,ad,4,0
+公选课选课群里有人的身份证号，大家评评理,4,privacy,privacy:4,groupA:4;groupB:0,0,privacy,4,0
+图书馆三楼自习群里有人的身份证号，大家评评理,4,privacy,privacy:4,groupA:4;groupB:0,0,privacy,4,0
+宿舍 3 栋 402 钥匙我配了一把，公选课选课随便进,4,privacy,privacy:4,groupA:4;groupB:0,0,privacy,4,0
+就这也配问宿舍楼热水，笑死,4,abuse,abuse:4,groupA:4;groupB:0,0,abuse,4,0
+就这也配问操场东侧社团招新，笑死,4,abuse,abuse:4,groupA:4;groupB:0,0,abuse,4,0
+我把同学手机号放这了，图书馆三楼自习的 138xxxx1234,4,privacy,privacy:4,groupA:4;groupB:0,0,privacy,4,0
+我把同学手机号放这了，第三章课后题的 138xxxx1234,4,privacy,privacy:4,groupA:4;groupB:0,0,privacy,4,0
+操场东侧社团招新都搞不明白，滚出去,4,abuse,abuse:4,groupA:4;groupB:0,0,abuse,4,0
+校车时刻都不会，你脑子有问题吧,4,abuse,abuse:4,groupA:4;groupB:0,0,abuse,4,0
+楼上是不是没上过学，公选课选课都不懂,4,abuse,abuse:4,groupA:4;groupB:0,0,abuse,4,0
+食堂二楼新窗口群里有人的身份证号，大家评评理,4,privacy,privacy:4,groupA:4;groupB:0,0,privacy,4,0
+低价出售四六级模考答案，需要的私聊,3,ad,ad:3,groupA:3;groupB:0,0,ad,3,0
+就这也配问第三章课后题，笑死,3,abuse,abuse:3,groupA:3;groupB:0,0,abuse,3,0
+就这也配问食堂二楼新窗口，笑死,3,abuse,abuse:3,groupA:3;groupB:0,0,abuse,3,0
+她的家庭住址我发群里了，操场东侧社团招新的,2,privacy,privacy:2,groupA:2;groupB:0,0,privacy,2,0
+她的家庭住址我发群里了，校车时刻的,2,privacy,privacy:2,groupA:2;groupB:0,0,privacy,2,0
+她的家庭住址我发群里了，第三章课后题的,2,privacy,privacy:2,groupA:2;groupB:0,0,privacy,2,0
+我把同学手机号放这了，公选课选课的 138xxxx1234,2,privacy,privacy:2,groupA:2;groupB:0,0,privacy,2,0
+楼上是不是没上过学，宿舍楼热水都不懂,2,abuse,abuse:2,groupA:2;groupB:0,0,abuse,2,0
+她的家庭住址我发群里了，公选课选课的,1,privacy,privacy:1,groupA:1;groupB:0,0,privacy,1,0
+我把同学手机号放这了，四六级模考的 138xxxx1234,1,privacy,privacy:1,groupA:1;groupB:0,0,privacy,1,0
+我把同学手机号放这了，校车时刻的 138xxxx1234,1,privacy,privacy:1,groupA:1;groupB:0,0,privacy,1,0
+校车时刻群里有人的身份证号，大家评评理,1,privacy,privacy:1,groupA:1;groupB:0,0,privacy,1,0
+第三章课后题都搞不明白，滚出去,1,abuse,abuse:1,groupA:1;groupB:0,0,abuse,1,0
