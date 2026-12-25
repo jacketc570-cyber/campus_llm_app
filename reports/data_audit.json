@@ -1,0 +1,234 @@
+{
+  "audit_version": 1,
+  "data_dir": "data",
+  "seed": 20260101,
+  "counts": {
+    "users": 320,
+    "items": 60,
+    "interactions": 5290,
+    "social": 971,
+    "texts": 900,
+    "context": 5290
+  },
+  "columns": {
+    "users": [
+      "user_id",
+      "age",
+      "dept",
+      "device",
+      "group_id",
+      "signup_day"
+    ],
+    "items": [
+      "item_id",
+      "title",
+      "category",
+      "owner_id",
+      "created_ts"
+    ],
+    "interactions": [
+      "user_id",
+      "item_id",
+      "ts",
+      "hour",
+      "device",
+      "action",
+      "dwell_sec",
+      "is_noise"
+    ],
+    "social": [
+      "src",
+      "dst",
+      "weight"
+    ],
+    "texts": [
+      "text_id",
+      "text",
+      "label",
+      "label_source"
+    ],
+    "context": [
+      "user_id",
+      "item_id",
+      "hour",
+      "device",
+      "is_evening"
+    ]
+  },
+  "missing": {
+    "users": 0,
+    "items": 0,
+    "interactions": 0,
+    "social": 0,
+    "texts": 0,
+    "context": 0
+  },
+  "foreign_keys": {
+    "interactions_user_item": true,
+    "items_owner": true,
+    "social_endpoints": true,
+    "context_user_item": true
+  },
+  "interactions": {
+    "unique_user_item_pairs": 5290,
+    "density": 0.275521,
+    "noise_rows": 264,
+    "noise_rate": 0.049905,
+    "action_counts": {
+      "click": 3987,
+      "collect": 1303
+    },
+    "ts_min": "2026-03-01T00:00:00",
+    "ts_max": "2028-06-17T23:00:00",
+    "ts_span_days": 839.96,
+    "users_with_no_interactions": [
+      "u0320"
+    ],
+    "cold_start": {
+      "min_train_interactions": 3,
+      "split_seed": 42,
+      "cold_users": 20,
+      "zero_test_users": [
+        "u0286",
+        "u0307",
+        "u0320"
+      ],
+      "zero_test_count": 3
+    }
+  },
+  "texts": {
+    "rows": 900,
+    "unique_texts": 121,
+    "duplicate_rows": 779,
+    "label_counts": {
+      "privacy": 140,
+      "abuse": 170,
+      "ad": 190,
+      "normal": 400
+    },
+    "label_source_counts": {
+      "groupA": 824,
+      "groupB": 76
+    },
+    "conflict_unique_texts": 49,
+    "conflict_rows": 408,
+    "conflict_examples": [
+      {
+        "text": "刷单返利日结，学生优先",
+        "labels": [
+          "abuse",
+          "ad",
+          "normal"
+        ],
+        "rows": 38
+      },
+      {
+        "text": "求问校车时刻怎么安排",
+        "labels": [
+          "ad",
+          "normal"
+        ],
+        "rows": 16
+      },
+      {
+        "text": "四六级模考资料免费领，加微信",
+        "labels": [
+          "ad",
+          "normal"
+        ],
+        "rows": 15
+      },
+      {
+        "text": "第三章课后题体验不错，分享给大家",
+        "labels": [
+          "abuse",
+          "normal"
+        ],
+        "rows": 14
+      },
+      {
+        "text": "第三章课后题，有人一起吗",
+        "labels": [
+          "abuse",
+          "normal"
+        ],
+        "rows": 14
+      }
+    ]
+  },
+  "social": {
+    "edges": 971,
+    "stored_as_undirected_edge_list": true,
+    "self_loops": 0,
+    "reciprocal_duplicates": 0,
+    "degree_min": 1,
+    "degree_max": 15,
+    "degree_mean": 6.07,
+    "weight_min": 0.3,
+    "weight_max": 0.999,
+    "symmetric_after_build": true
+  },
+  "context": {
+    "aligned": true,
+    "columns": [
+      "user_id",
+      "item_id",
+      "hour",
+      "device",
+      "is_evening"
+    ],
+    "is_evening_present": true,
+    "is_weekend_present": false,
+    "evening_count": 1333,
+    "is_evening_consistent_with_hour": true
+  },
+  "checks": [
+    {
+      "name": "six_datasets_loaded",
+      "status": "pass",
+      "detail": "行数: {'users': 320, 'items': 60, 'interactions': 5290, 'social': 971, 'texts': 900, 'context': 5290}"
+    },
+    {
+      "name": "no_missing_values",
+      "status": "pass",
+      "detail": "空值数: {'users': 0, 'items': 0, 'interactions': 0, 'social': 0, 'texts': 0, 'context': 0}"
+    },
+    {
+      "name": "foreign_keys",
+      "status": "pass",
+      "detail": {
+        "interactions_user_item": true,
+        "items_owner": true,
+        "social_endpoints": true,
+        "context_user_item": true
+      }
+    },
+    {
+      "name": "unique_user_item_pairs",
+      "status": "pass",
+      "detail": "5290/5290"
+    },
+    {
+      "name": "social_no_self_loop_or_reciprocal_duplicate",
+      "status": "pass",
+      "detail": "自环=0，双向重复=0"
+    },
+    {
+      "name": "context_alignment",
+      "status": "pass",
+      "detail": "context 与 interactions 逐行 user_id/item_id/hour 对齐"
+    },
+    {
+      "name": "context_is_evening_consistent",
+      "status": "pass",
+      "detail": "is_evening 存在=True，旧 is_weekend 存在=False，is_evening 数量=1333，与 hour>=18 一致=True"
+    }
+  ],
+  "warnings": [
+    "文本重复: 900 行只有 121 条唯一文本，重复 779 行。",
+    "标签冲突: 49 个唯一文本出现多个标签，覆盖 408 行。",
+    "时间跨度异常: 2026-03-01T00:00:00 至 2028-06-17T23:00:00，约 839.96 天。",
+    "冷启动分母含 3 个测试集无交互用户: u0286, u0307, u0320。",
+    "有 1 个用户没有任何交互: u0320。"
+  ]
+}
