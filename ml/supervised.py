@@ -21,24 +21,36 @@ def _onehot(y, n_cls):
 class LogisticRegression:
     """多分类逻辑回归(softmax)。
 
-    损失 = 交叉熵 + 0.5 * l2 * ||w||^2, 用全批量梯度下降优化。
+    损失 = 样本交叉熵之和 + 0.5 * l2 * ||w||^2, 用全批量梯度下降优化。
+    在该口径下，权重梯度为 X.T @ (P-Y) + l2*w，偏置梯度为 sum(P-Y)；
+    两者都按样本求和，不能用 mean 单独缩放偏置梯度。
     """
 
     def __init__(self, lr=0.5, epochs=400, l2=0.01):
         self.lr, self.epochs, self.l2 = lr, epochs, l2
+
+    def _loss_and_gradients(self, X, y):
+        """返回当前参数下的总损失、权重梯度和偏置梯度。"""
+        P = _softmax(X @ self.w_ + self.b_)
+        Y = _onehot(y, self.n_cls_)
+        loss = (
+            -np.sum(Y * np.log(P + 1e-12))
+            + 0.5 * self.l2 * np.sum(self.w_ ** 2)
+        )
+        err = P - Y
+        grad_w = X.T @ err + self.l2 * self.w_
+        grad_b = err.sum(axis=0)
+        return float(loss), grad_w, grad_b
 
     def fit(self, X, y):
         self.n_cls_ = int(y.max()) + 1
         n, d = X.shape
         self.w_ = np.zeros((d, self.n_cls_))
         self.b_ = np.zeros(self.n_cls_)
-        Y = _onehot(y, self.n_cls_)
         for _ in range(self.epochs):
-            P = _softmax(X @ self.w_ + self.b_)
-            err = P - Y
-            # 权重衰减项保证参数不会无限增长
-            self.w_ -= self.lr * (X.T @ err + self.l2 * self.w_)
-            self.b_ -= self.lr * err.mean(axis=0)
+            _, grad_w, grad_b = self._loss_and_gradients(X, y)
+            self.w_ -= self.lr * grad_w
+            self.b_ -= self.lr * grad_b
         return self
 
     def predict(self, X):
