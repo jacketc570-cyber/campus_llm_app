@@ -327,7 +327,7 @@ FastAPI 默认还会暴露 `/docs`、`/openapi.json` 等框架接口；它们不
 | `interactions.csv` | 5290 | `user_id, item_id, ts, hour, device, action, dwell_sec, is_noise` | D1 交互日志（含误点标记 `is_noise`） |
 | `texts.csv` | 900 | `text_id, text, label, label_source` | D2 群消息语料（4 类标签，含第二标注组） |
 | `social.csv` | 971 | `src, dst, weight` | D3 社交关系（无向边权重，0<weight≤1） |
-| `context.csv` | 5290 | `user_id, item_id, hour, device, is_weekend` | D4 情境特征，与 interactions 逐行对齐 |
+| `context.csv` | 5290 | `user_id, item_id, hour, device, is_evening` | D4 情境特征，与 interactions 逐行对齐 |
 
 `gen_data.py` 默认随机种子 `20260101`；用户交互按偏好/社交影响合成，并注入约 5% 的 `is_noise`；文本包含约 8% 第二标注组标签噪声。
 
@@ -337,7 +337,7 @@ FastAPI 默认还会暴露 `/docs`、`/openapi.json` 等框架接口；它们不
 - **社交矩阵 W**：由 `social.csv` 通过 `ml/data.py:social_edges` 构建，形状 `320 × 320`，每条边权重同时写入 `W[a,b]` 和 `W[b,a]`；离线 `SocialMF.fit(R, W)` 使用 W，当前 `app/main.py` 也构建了 W，但线上推荐路径没有使用它。
 - **文本特征**：`ml/data.py:build_text_matrix` 将 `texts.csv` 的 `text` 转为字符级 unigram 计数矩阵 `X`（形状 `900 × 词表大小`），标签 `y` 按 `label` 的排序值编码；`run_supervised` 只使用这个矩阵，不使用 R。
 - **用户/内容属性**：`users.csv`/`items.csv` 提供数量统计、`name` 展示所需的数据和推荐输出中的标题/类别；当前在线推荐只用 items 的 `item_id/title/category`。
-- **context**：`load_all` 会读入 `context`，但当前 `train.py` 和 `app/main.py` 都没有使用它；其 `is_weekend` 字段的实际生成逻辑见第 7 节。
+- **context**：`load_all` 会读入 `context`，但当前 `train.py` 和 `app/main.py` 都没有使用它；其 `is_evening` 字段由 `hour >= 18` 生成；字段改名的历史见第 7 节。
 
 ### 6.3 数据文件 vs 实验报告
 
@@ -368,7 +368,7 @@ FastAPI 默认还会暴露 `/docs`、`/openapi.json` 等框架接口；它们不
 ### 7.1 其他观察（待后续任务/ C03 确认）
 
 - **前端形态**：任务书多处使用“四个页面”的表述，但当前 `app/static/index.html` 是单页四个 `<section>`（身份/发布/推荐流/审核记录），没有四个独立路由；本文按当前代码记录为“单页四个功能区”。
-- **context 字段语义**：`data/context.csv` 的 `is_weekend` 在 `scripts/gen_data.py:147-148` 中按 `int(hour >= 18)` 生成，实际表示“晚间”，不是“周末”；当前训练/服务未使用该字段。后续数据字典与特征工程需明确字段口径。
+- **context 字段语义**：`data/context.csv` 原字段名 `is_weekend` 实际按 `int(hour >= 18)` 生成，表示“晚间”而不是“周末”；C07 已将其统一改名为 `is_evening`，并重新生成 `context.csv`。当前训练/服务未使用该字段。
 - **文本特征注释**：`ml/data.py:42-51` 的 `build_text_matrix` 注释写“词袋 + 二元特征”，实现是字符级 unigram 计数；后续特征说明或实现需统一口径。
 - **LLM 后端选择**：当前 `PROFILES` 有 dashscope/deepseek/zhipu/local/ollama，mock 走 `_mock`；真实后端异常会回退 mock，没有把异常暴露给调用方。
 - **LLM 证据抽取**：`EVIDENCE_PAT` 常量存在（`ml/llm_client.py:28`），但当前 `extract_evidence` 没有使用它；属于待修项 3 的一部分。
