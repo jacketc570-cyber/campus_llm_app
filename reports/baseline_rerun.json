@@ -1,0 +1,322 @@
+{
+  "baseline_ref": "baseline-v0",
+  "baseline_commit": "729154c42d3480760c0c30992a0111c85fe645c6",
+  "command": "python ml/train.py --all",
+  "run_at": "2026-12-25T21:15:03+08:00",
+  "data_seed": 20260101,
+  "environment": {
+    "python": "3.12.14",
+    "numpy": "2.5.4",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "worktree": "D:\\ai_project\\campus_baseline_rerun",
+  "results": {
+    "supervised": {
+      "labels": [
+        "abuse",
+        "ad",
+        "normal",
+        "privacy"
+      ],
+      "n_train": 675,
+      "n_test": 225,
+      "results": [
+        {
+          "model": "nb",
+          "accuracy": 0.9111,
+          "macro_f1": 0.8999,
+          "sec": 0.01
+        },
+        {
+          "model": "knn",
+          "k": 9,
+          "accuracy": 0.9067,
+          "macro_f1": 0.8951,
+          "sec": 0.02
+        },
+        {
+          "model": "tree",
+          "max_depth": 6,
+          "accuracy": 0.9067,
+          "macro_f1": 0.893,
+          "sec": 0.07
+        },
+        {
+          "model": "tree",
+          "max_depth": 10,
+          "accuracy": 0.9067,
+          "macro_f1": 0.893,
+          "sec": 0.12
+        },
+        {
+          "model": "knn",
+          "k": 5,
+          "accuracy": 0.9022,
+          "macro_f1": 0.8903,
+          "sec": 0.02
+        },
+        {
+          "model": "knn",
+          "k": 3,
+          "accuracy": 0.8933,
+          "macro_f1": 0.8767,
+          "sec": 0.02
+        },
+        {
+          "model": "logreg",
+          "lr": 0.5,
+          "l2": 0.01,
+          "accuracy": 0.8311,
+          "macro_f1": 0.8235,
+          "sec": 0.11
+        },
+        {
+          "model": "logreg",
+          "lr": 0.5,
+          "l2": 0.001,
+          "accuracy": 0.8311,
+          "macro_f1": 0.7813,
+          "sec": 0.11
+        },
+        {
+          "model": "logreg",
+          "lr": 0.5,
+          "l2": 0.1,
+          "accuracy": 0.8,
+          "macro_f1": 0.7793,
+          "sec": 0.11
+        },
+        {
+          "model": "logreg",
+          "lr": 0.2,
+          "l2": 0.01,
+          "accuracy": 0.8133,
+          "macro_f1": 0.7563,
+          "sec": 0.13
+        },
+        {
+          "model": "logreg",
+          "lr": 0.2,
+          "l2": 0.001,
+          "accuracy": 0.7733,
+          "macro_f1": 0.7395,
+          "sec": 0.19
+        },
+        {
+          "model": "tree",
+          "max_depth": 3,
+          "accuracy": 0.7156,
+          "macro_f1": 0.689,
+          "sec": 0.02
+        },
+        {
+          "model": "logreg",
+          "lr": 0.2,
+          "l2": 0.1,
+          "accuracy": 0.7511,
+          "macro_f1": 0.6862,
+          "sec": 0.12
+        }
+      ]
+    },
+    "cluster": {
+      "grid": [
+        {
+          "k": 2,
+          "silhouette": 0.1432,
+          "inertia": 205.1
+        },
+        {
+          "k": 3,
+          "silhouette": 0.1158,
+          "inertia": 194.6
+        },
+        {
+          "k": 4,
+          "silhouette": 0.0921,
+          "inertia": 189.2
+        },
+        {
+          "k": 5,
+          "silhouette": 0.0667,
+          "inertia": 186.8
+        },
+        {
+          "k": 6,
+          "silhouette": 0.0756,
+          "inertia": 183.5
+        },
+        {
+          "k": 8,
+          "silhouette": 0.0895,
+          "inertia": 177.6
+        }
+      ],
+      "best_k": 2,
+      "best_silhouette": 0.1432
+    },
+    "recommend": {
+      "popularity": {
+        "p@10": 0.1278,
+        "r@10": 0.4216,
+        "cold_p@10": 0.03,
+        "cold_users": 20,
+        "sec": 0.0
+      },
+      "itemknn": {
+        "p@10": 0.2153,
+        "r@10": 0.7103,
+        "cold_p@10": 0.045,
+        "cold_users": 20,
+        "sec": 0.0
+      },
+      "mf": {
+        "p@10": 0.1781,
+        "r@10": 0.5876,
+        "cold_p@10": 0.02,
+        "cold_users": 20,
+        "sec": 1.2
+      },
+      "socialmf": {
+        "p@10": 0.1422,
+        "r@10": 0.4691,
+        "cold_p@10": 0.01,
+        "cold_users": 20,
+        "sec": 1.3
+      }
+    },
+    "llm": {
+      "backend": "mock",
+      "model": "Qwen2.5-7B-Instruct",
+      "accuracy": 0.825,
+      "macro_f1": 0.8091,
+      "evidence_in_text": "96/200",
+      "sec": 0.0
+    }
+  },
+  "comparison": {
+    "sources": {
+      "taskbook": "docs/实验任务书.md（任务书表 2，仅作对照）",
+      "package_reports": "baseline-v0:reports/*.json（代码包自带 reports，仅作对照）",
+      "baseline_rerun": "D:\\ai_project\\campus_baseline_rerun\\reports/*.json（本次隔离运行）"
+    },
+    "taskbook_vs_rerun": [
+      {
+        "metric": "supervised_best_macro_f1",
+        "taskbook": "0.9055（KNN k=3）",
+        "baseline_rerun": "0.8999（nb）",
+        "difference_note": "任务书目标 0.9055（KNN k=3）未在本次重跑出现；重跑最优为 0.8999，且最优模型与任务书不同。"
+      },
+      {
+        "metric": "supervised_knn_k3_macro_f1",
+        "taskbook": "0.9055",
+        "baseline_rerun": "0.8767（knn k=3）",
+        "difference_note": "KNN k=3 重跑为 0.8767，低于任务书目标 0.9055。"
+      },
+      {
+        "metric": "cluster_best_silhouette",
+        "taskbook": "0.2712（k=2）",
+        "baseline_rerun": "0.1432（k=2）",
+        "difference_note": "重跑与代码包 reports 一致（0.1432），但低于任务书 0.2712。"
+      },
+      {
+        "metric": "itemknn_p_at_10",
+        "taskbook": "0.2153",
+        "baseline_rerun": "0.2153",
+        "difference_note": "与任务书、代码包 reports 一致。"
+      },
+      {
+        "metric": "mf_p_at_10",
+        "taskbook": "0.1709",
+        "baseline_rerun": "0.1781",
+        "difference_note": "任务书 0.1709；本次重跑 0.1781；代码包 reports 0.1659（见 package 对比）。"
+      },
+      {
+        "metric": "socialmf_p_at_10",
+        "taskbook": "0.1528",
+        "baseline_rerun": "0.1422",
+        "difference_note": "任务书 0.1528；本次重跑 0.1422；代码包 reports 0.1569（见 package 对比）。"
+      },
+      {
+        "metric": "llm_accuracy",
+        "taskbook": "0.825",
+        "baseline_rerun": "0.825",
+        "difference_note": "与任务书、代码包 reports 一致。"
+      },
+      {
+        "metric": "llm_macro_f1",
+        "taskbook": "0.8091",
+        "baseline_rerun": "0.8091",
+        "difference_note": "与任务书、代码包 reports 一致。"
+      },
+      {
+        "metric": "llm_evidence_in_text",
+        "taskbook": "96/200",
+        "baseline_rerun": "96/200",
+        "difference_note": "与任务书、代码包 reports 一致。"
+      }
+    ],
+    "package_reports_vs_rerun": [
+      {
+        "metric": "supervised_best_macro_f1",
+        "package_reports": "0.8999（logreg）",
+        "baseline_rerun": "0.8999（nb）",
+        "difference_note": "数值同为 0.8999，但代码包 reports 的最优模型为 logreg，本次重跑最优为 NB；两者都存在并列/排序差异，需在报告中按模型口径说明。"
+      },
+      {
+        "metric": "supervised_knn_k3_macro_f1",
+        "package_reports": "0.8711",
+        "baseline_rerun": "0.8767",
+        "difference_note": "KNN k=3 存在 0.8711 → 0.8767 的差异；KNN 等距样本排序受 NumPy/排序实现影响，尚未固定稳定排序。"
+      },
+      {
+        "metric": "cluster_best_silhouette",
+        "package_reports": "0.1432（k=2）",
+        "baseline_rerun": "0.1432（k=2）",
+        "difference_note": "一致。"
+      },
+      {
+        "metric": "itemknn_p_at_10",
+        "package_reports": "0.2153",
+        "baseline_rerun": "0.2153",
+        "difference_note": "一致。"
+      },
+      {
+        "metric": "mf_p_at_10",
+        "package_reports": "0.1659",
+        "baseline_rerun": "0.1781",
+        "difference_note": "本次重跑与代码包 reports 相差 0.0122；原因待核实，不在本次隔离运行中调整算法。"
+      },
+      {
+        "metric": "socialmf_p_at_10",
+        "package_reports": "0.1569",
+        "baseline_rerun": "0.1422",
+        "difference_note": "本次重跑与代码包 reports 相差 -0.0147；原因待核实。"
+      },
+      {
+        "metric": "llm_accuracy",
+        "package_reports": "0.825",
+        "baseline_rerun": "0.825",
+        "difference_note": "一致。"
+      },
+      {
+        "metric": "llm_macro_f1",
+        "package_reports": "0.8091",
+        "baseline_rerun": "0.8091",
+        "difference_note": "一致。"
+      },
+      {
+        "metric": "llm_evidence_in_text",
+        "package_reports": "96/200",
+        "baseline_rerun": "96/200",
+        "difference_note": "一致。"
+      }
+    ],
+    "notes": [
+      "baseline_rerun 的四组结果全部从 baseline-v0 隔离 worktree 本次运行产生的 reports/*.json 读取，未复制自带 reports。",
+      "任务书表 2 与代码包自带 reports 本身也不一致（例如 KNN 最优、K-Means 轮廓系数、MF/SocialMF）；本文件只记录差异，不在 C08 中改任务书或凑数。",
+      "代码包 reports 取自 baseline-v0 标签下的 reports/*.json，与本次基线重跑使用同一棵基线代码树。",
+      "本次重跑环境 Python 3.12.14 / NumPy 2.5.4 / Windows-11；与历史报告生成环境不同，KNN 等距排序和 MF/SocialMF 的数值差异需要后续任务核实。"
+    ]
+  }
+}
