@@ -7,7 +7,7 @@ def kmeans(X, k, seed=42, iters=100):
     rng = np.random.default_rng(seed)
     X = np.asarray(X, dtype=np.float64)
     C = X[rng.choice(len(X), k, replace=False)].copy()
-    labels = np.zeros(len(X), dtype=int)
+    labels = np.full(len(X), -1, dtype=int)
     for _ in range(iters):
         d = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)
         new = d.argmin(axis=1)
@@ -43,5 +43,8 @@ def silhouette(X, labels):
 
 def choose_k(X, ks=(2, 3, 4, 5, 6, 8), seed=42):
     """遍历候选 k, 返回 [(k, silhouette, inertia), ...]。"""
-    return [(k, silhouette(X, kmeans(X, k, seed)[0]), kmeans(X, k, seed)[2])
-            for k in ks]
+    results = []
+    for k in ks:
+        labels, _, inertia = kmeans(X, k, seed)
+        results.append((k, silhouette(X, labels), inertia))
+    return results
