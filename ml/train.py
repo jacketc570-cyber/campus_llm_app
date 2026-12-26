@@ -14,6 +14,7 @@ import numpy as np
 
 import cluster
 import data as D
+import evaluation as EV
 import llm_client
 import recommend as RC
 import supervised as SV
@@ -33,42 +34,73 @@ def _md(name, lines):
         f.write("\n".join(lines) + "\n")
 
 
-def metrics(y, p):
-    acc = float((y == p).mean())
-    f1s = []
-    for c in set(y):
-        tp = int(((y == c) & (p == c)).sum())
-        fp = int(((y != c) & (p == c)).sum())
-        fn = int(((y == c) & (p != c)).sum())
-        f1s.append(2 * tp / (2 * tp + fp + fn) if tp else 0.0)
-    return {"accuracy": round(acc, 4), "macro_f1": round(float(np.mean(f1s)), 4)}
-
-
 def run_supervised(d):
-    X, y, vocab, labels = D.build_text_matrix(d["texts"])
-    tr, te = D.train_test_split(list(range(len(y))), 0.25, seed=7)
-    Xtr, Xte, ytr, yte = X[tr], X[te], y[tr], y[te]
+    # C11 主评估协议：使用全部 900 行，按完整原文分组后再按类别分层切成
+    # train/val/test。groupB 的标签噪声保留在评估中，但同一文本不会跨集合。
+    source_rows = d["texts"]
+    texts = source_rows
+    X, y, vocab, labels = D.build_text_matrix(texts)
+    tr, va, te = EV.group_stratified_split(texts, ratios=(0.6, 0.2, 0.2), seed=42)
+    Xtr, Xva, Xte = X[tr], X[va], X[te]
+    ytr, yva, yte = y[tr], y[va], y[te]
     rows = []
     for name, kw_grid in [("logreg", {"lr": [0.2, 0.5], "l2": [0.001, 0.01, 0.1]}),
                           ("knn", {"k": [3, 5, 9]}),
                           ("nb", {}),
                           ("tree", {"max_depth": [3, 6, 10]})]:
         keys = list(kw_grid)
+        best = None
         for combo in _grid(kw_grid):
             kw = dict(zip(keys, combo))
-            t0 = time.time()
             m = SV.MODELS[name](**kw).fit(Xtr, ytr)
-            mt = metrics(yte, m.predict(Xte))
-            rows.append({"model": name, **kw, **mt, "sec": round(time.time() - t0, 2)})
-    rows.sort(key=lambda r: -r["macro_f1"])
-    _dump("supervised", {"labels": labels, "n_train": len(tr), "n_test": len(te),
-                         "results": rows})
-    _md("supervised", ["# 有监督模型基线", "",
-                       f"训练 {len(tr)} 条 / 测试 {len(te)} 条, 标签 {labels}", "",
-                       "| 模型 | 参数 | Accuracy | Macro-F1 | 耗时(s) |",
-                       "|---|---|---|---|---|"] +
-                      [f"| {r['model']} | {({k: v for k, v in r.items() if k not in ('model','accuracy','macro_f1','sec')})} "
-                       f"| {r['accuracy']} | {r['macro_f1']} | {r['sec']} |" for r in rows])
+            vm = EV.classification_metrics(yva, m.predict(Xva))
+            key = (vm["macro_f1"], vm["accuracy"])
+            if best is None or key > best["key"]:
+                best = {"kw": kw, "key": key, "val": vm}
+
+        # 参数只根据验证集选；接下来才用 train+val 重拟合并评估 test 一次。
+        Xfit = np.vstack([Xtr, Xva])
+        yfit = np.concatenate([ytr, yva])
+        t0 = time.time()
+        final = SV.MODELS[name](**best["kw"]).fit(Xfit, yfit)
+        tm = EV.classification_metrics(yte, final.predict(Xte))
+        rows.append({
+            "model": name,
+            **best["kw"],
+            "val_accuracy": round(best["val"]["accuracy"], 4),
+            "val_macro_f1": round(best["val"]["macro_f1"], 4),
+            "test_accuracy": round(tm["accuracy"], 4),
+            "test_macro_f1": round(tm["macro_f1"], 4),
+            "sec": round(time.time() - t0, 2),
+        })
+    rows.sort(key=lambda r: (-r["val_macro_f1"], -r["val_accuracy"], r["model"]))
+    _dump("supervised", {
+        "protocol": "all_rows_group_stratified_v1",
+        "split_seed": 42,
+        "split_ratios": [0.6, 0.2, 0.2],
+        "classes": list(EV.CLASS_ORDER),
+        "source_rows": len(source_rows),
+        "unique_texts": len({row["text"] for row in texts}),
+        "labels": labels,
+        "n_train": len(tr),
+        "n_val": len(va),
+        "n_test": len(te),
+        "results": rows,
+        "note": "验证集选参，选定后在 train+val 重拟合，test 只评估一次；基线口径见 reports/baseline_rerun.json。",
+    })
+    _md("supervised", [
+        "# 有监督模型（全量文本，按原文分组分层 train/val/test）", "",
+        f"- 来源：{len(source_rows)} 行全量文本，按完整原文分组；类别顺序 {list(EV.CLASS_ORDER)}",
+        f"- 切分 seed=42，比例 0.6/0.2/0.2：训练 {len(tr)} / 验证 {len(va)} / 测试 {len(te)}",
+        "- 只根据验证集选参数；选定后在 train+val 重拟合，测试集只评估一次。",
+        "- 原始基线口径（900 行、按行 seed=7）保留在 reports/baseline_rerun.json。", "",
+        "| 模型 | 参数 | Val Acc | Val Macro-F1 | Test Acc | Test Macro-F1 | 耗时(s) |",
+        "|---|---|---|---|---|---|---|",
+    ] + [
+        f"| {r['model']} | {({k: v for k, v in r.items() if k not in ('model','val_accuracy','val_macro_f1','test_accuracy','test_macro_f1','sec')})} "
+        f"| {r['val_accuracy']} | {r['val_macro_f1']} | {r['test_accuracy']} | {r['test_macro_f1']} | {r['sec']} |"
+        for r in rows
+    ])
     return rows
 
 
@@ -125,17 +157,23 @@ def run_recommend(d, epochs=40):
         t0 = time.time()
         model.fit(Rtr) if name != "socialmf" else model.fit(Rtr, W)
         S = model.score(Rtr)
-        p10 = RC.precision_at_k(Rtr, Rte, S, 10)
-        r10 = RC.recall_at_k(Rtr, Rte, S, 10)
-        cp, nc = RC.cold_start_users(Rtr, Rte, S, 10)
-        out[name] = {"p@10": round(p10, 4), "r@10": round(r10, 4),
-                     "cold_p@10": round(cp, 4), "cold_users": nc,
-                     "sec": round(time.time() - t0, 1)}
+        mt = EV.recommendation_metrics(Rtr, Rte, S, k=10)
+        out[name] = {
+            "p@10": round(mt["p_at_k"], 4),
+            "r@10": round(mt["r_at_k"], 4),
+            "cold_raw_p@10": round(mt["cold_raw_p_at_k"], 4),
+            "cold_raw_users": mt["cold_raw_users"],
+            "cold_scorable_p@10": round(mt["cold_scorable_p_at_k"], 4),
+            "cold_scorable_users": mt["cold_scorable_users"],
+            "cold_unscorable_user_ids": mt["cold_unscorable_user_ids"],
+            "sec": round(time.time() - t0, 1),
+        }
     _dump("recommend", out)
     _md("recommend", ["# 推荐算法对比(按用户 8:2 留出)", "",
-                      "| 算法 | P@10 | R@10 | 冷启动 P@10 | 冷启动用户数 | 耗时(s) |",
-                      "|---|---|---|---|---|---|"] +
-                     [f"| {k} | {v['p@10']} | {v['r@10']} | {v['cold_p@10']} | {v['cold_users']} | {v['sec']} |"
+                      "| 算法 | P@10 | R@10 | 冷启动 raw P@10 | raw 用户 | 冷启动 scorable P@10 | scorable 用户 | 耗时(s) |",
+                      "|---|---|---|---|---|---|---|---|"] +
+                     [f"| {k} | {v['p@10']} | {v['r@10']} | {v['cold_raw_p@10']} | {v['cold_raw_users']} "
+                      f"| {v['cold_scorable_p@10']} | {v['cold_scorable_users']} | {v['sec']} |"
                       for k, v in out.items()])
 
 
@@ -146,7 +184,7 @@ def run_llm(d):
     preds = [cli.moderate(t["text"]) for t in texts]
     y = np.array([t["label"] for t in texts])
     p = np.array([r["label"] for r in preds])
-    mt = metrics(y, p)
+    mt = EV.classification_metrics(y, p)
     ev_ok = sum(1 for t, r in zip(texts, preds)
                 if r["evidence"] and r["evidence"] in t["text"])
     out = {"backend": cli.backend, "model": cli.model, **mt,
