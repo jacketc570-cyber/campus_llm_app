@@ -4,6 +4,8 @@
 """
 import numpy as np
 
+import evaluation
+
 
 class Popularity:
     """最热物品基线, 用于确认评测流程本身没问题。"""
@@ -98,6 +100,96 @@ class SocialMF:
 
     def score(self, R):
         return self.P_ @ self.Q_.T
+
+
+class ColdStartSocialMF:
+    """SocialMF + 冷用户社交邻居/ItemKNN/Popularity 回退。
+
+    热用户（训练交互数 >= cold_min）完全使用 SocialMF 分数；
+    冷用户有社交邻居时按 W 行加权邻居的 SocialMF 分数并与回退分数混合，
+    没有社交邻居时直接使用回退分数。
+    """
+
+    def __init__(
+        self, k=16, epochs=40, lr=0.01, lam=0.05, alpha=0.6,
+        seed=42, cold_min=3, cold_weight=0.5, itemknn_topk=30,
+    ):
+        if not 0.0 <= cold_weight <= 1.0:
+            raise ValueError("cold_weight must be between 0 and 1")
+        self.k, self.epochs, self.lr = k, epochs, lr
+        self.lam, self.alpha, self.seed = lam, alpha, seed
+        self.cold_min, self.cold_weight = cold_min, cold_weight
+        self.itemknn_topk = itemknn_topk
+
+    def fit(self, R, W):
+        self.W_ = np.asarray(W, dtype=float)
+        self.socialmf_ = SocialMF(
+            k=self.k, epochs=self.epochs, lr=self.lr,
+            lam=self.lam, alpha=self.alpha, seed=self.seed,
+        ).fit(R, self.W_)
+        self.itemknn_ = ItemKNN(topk=self.itemknn_topk).fit(R)
+        self.popularity_ = Popularity().fit(R)
+        return self
+
+    def score(self, R):
+        # 先计算三个基础模型的分数；热用户行保持 SocialMF 原值。
+        W = self.W_
+        social_scores = self.socialmf_.score(R)
+        itemknn_scores = self.itemknn_.score(R)
+        popularity_scores = self.popularity_.score(R)
+        out = social_scores.copy()
+        n_users = R.shape[0]
+        for i in range(n_users):
+            if (R[i] > 0).sum() >= self.cold_min:
+                continue
+
+            # ItemKNN 全零行不是有效回退，改用 Popularity；0 交互用户也会落到这里。
+            if np.any(itemknn_scores[i] != 0):
+                fallback = itemknn_scores[i]
+            else:
+                fallback = popularity_scores[i]
+
+            weights = np.asarray(W[i], dtype=float).copy()
+            # 不把用户自己算进邻居（即使传入 W 的对角线非 0）。
+            weights[i] = 0.0
+            total_weight = float(weights.sum())
+            if total_weight > 0:
+                neighbor_score = (weights @ social_scores) / total_weight
+                out[i] = (
+                    self.cold_weight * neighbor_score
+                    + (1.0 - self.cold_weight) * fallback
+                )
+            else:
+                out[i] = fallback
+        return out
+
+
+def select_cold_weight(
+    R_fit, R_val, W, candidates=(0.0, 0.25, 0.5, 0.75, 1.0), **kwargs
+):
+    """只用 R_fit/R_val 选择 cold_weight，不能接收测试集 Rte。
+
+    主指标是 scorable 冷启动 P@10；并列时看 raw 冷启动 P@10，再并列取较小的
+    beta。每个候选的完整 recommendation_metrics 都保留在 rows 中。
+    """
+    rows = []
+    for beta in candidates:
+        model = ColdStartSocialMF(cold_weight=beta, **kwargs).fit(R_fit, W)
+        scores = model.score(R_fit)
+        metrics = evaluation.recommendation_metrics(
+            R_fit, R_val, scores, k=10
+        )
+        rows.append({"cold_weight": beta, "metrics": metrics})
+
+    best = max(
+        rows,
+        key=lambda row: (
+            row["metrics"]["cold_scorable_p_at_k"],
+            row["metrics"]["cold_raw_p_at_k"],
+            -row["cold_weight"],
+        ),
+    )
+    return best["cold_weight"], rows
 
 
 def precision_at_k(R_train, R_test, S, k=10):
