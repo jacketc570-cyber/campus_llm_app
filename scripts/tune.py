@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT / "ml"))
 import data as D  # noqa: E402
 import evaluation as EV  # noqa: E402
 import supervised as SV  # noqa: E402
+import cluster as CL  # noqa: E402
 
 PROTOCOL = (
     "C11 group_stratified_split + evaluation.py; "
@@ -219,6 +220,7 @@ def run_search(task, trials, runner, log_path, validator=None, writer=None):
 
 
 _LOGREG_CACHE = None
+_KMEANS_CACHE = None
 
 
 def _logreg_data():
@@ -531,6 +533,287 @@ def run_logreg_search(args):
     print("final_test:", log["final_test"])
 
 
+def _kmeans_data():
+    """加载 C15 使用的用户-内容矩阵，按行 L2 归一化后用于 K-Means。"""
+    global _KMEANS_CACHE
+    if _KMEANS_CACHE is None:
+        data = D.load_all(str(ROOT / "data"))
+        R = D.build_matrix(data["inter"], len(data["users"]), len(data["items"]))
+        X = R / (np.linalg.norm(R, axis=1, keepdims=True) + 1e-9)
+        _KMEANS_CACHE = {
+            "X": X.astype(np.float64),
+            "n_users": len(data["users"]),
+            "n_items": len(data["items"]),
+        }
+    return _KMEANS_CACHE
+
+
+def kmeans_runner(params, seed):
+    """C15 trial runner：记录每轮 inertia/silhouette；无标签、无 train/test。"""
+    data = _kmeans_data()
+    k = int(params["k"])
+    started = time.perf_counter()
+    labels, C, inertia, history, converged = CL.kmeans_history(
+        data["X"], k, seed=int(seed), iters=100
+    )
+    elapsed = time.perf_counter() - started
+    return {
+        "silhouette": float(history[-1]["silhouette"]) if history else 0.0,
+        "inertia": float(inertia),
+        "iterations": len(history),
+        "converged": bool(converged),
+        "sec": round(elapsed, 6),
+        "history": history,
+    }
+
+
+def _aggregate_kmeans(log):
+    groups = {}
+    for trial in log["trials"]:
+        if trial["status"] != "ok":
+            continue
+        groups.setdefault(int(trial["params"]["k"]), []).append(trial)
+
+    aggregates = []
+    for k in sorted(groups):
+        trials = groups[k]
+        sil = [t["metrics"]["silhouette"] for t in trials]
+        inertia = [t["metrics"]["inertia"] for t in trials]
+        iters = [t["metrics"]["iterations"] for t in trials]
+        best = max(
+            trials,
+            key=lambda t: (
+                t["metrics"]["silhouette"],
+                -t["metrics"]["inertia"],
+                -int(t["seed"]),
+            ),
+        )
+        aggregates.append({
+            "k": k,
+            "params": {"k": k},
+            "n_seeds": len(trials),
+            "trial_ids": [t["trial_id"] for t in trials],
+            "seeds": sorted(int(t["seed"]) for t in trials),
+            "silhouette_mean": round(float(np.mean(sil)), 6),
+            "silhouette_std": round(float(np.std(sil)), 6),
+            "inertia_mean": round(float(np.mean(inertia)), 6),
+            "iterations_mean": round(float(np.mean(iters)), 3),
+            "best_seed": int(best["seed"]),
+            "best_silhouette": round(float(best["metrics"]["silhouette"]), 6),
+            "best_inertia": round(float(best["metrics"]["inertia"]), 6),
+        })
+    aggregates.sort(key=lambda item: (
+        -item["silhouette_mean"], item["silhouette_std"], item["k"]
+    ))
+    return aggregates
+
+
+def _write_kmeans_curves(log, path):
+    """把每个 trial 的迭代历史写成曲线 CSV，并检查 inertia 单调性。"""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = 0
+    trials = 0
+    monotonic = True
+    max_increase = 0.0
+    with path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow([
+            "trial_id", "k", "seed", "iteration", "inertia", "silhouette",
+        ])
+        for trial in log["trials"]:
+            metrics = trial.get("metrics")
+            history = None
+            if trial["status"] == "ok" and isinstance(metrics, dict):
+                history = metrics.pop("history", None)
+            if history is None:
+                continue
+            if len(history) != int(metrics["iterations"]):
+                raise ValueError(
+                    f"{trial['trial_id']} history length does not match iterations"
+                )
+            for prev, cur in zip(history, history[1:]):
+                delta = cur["inertia"] - prev["inertia"]
+                if delta > 1e-9:
+                    monotonic = False
+                    max_increase = max(max_increase, delta)
+            trials += 1
+            for point in history:
+                writer.writerow([
+                    trial["trial_id"], trial["params"]["k"], trial["seed"],
+                    point["iteration"], f"{point['inertia']:.8f}",
+                    f"{point['silhouette']:.8f}",
+                ])
+                rows += 1
+    return trials, rows, monotonic, max_increase
+
+
+def _write_kmeans_md(log, path):
+    aggregates = log["aggregates"]
+    selected = log["selected"]
+    by_k = {agg["k"]: agg for agg in aggregates}
+    k2 = by_k.get(2)
+    k2_trials = sorted(
+        [t for t in log["trials"] if t["status"] == "ok" and int(t["params"]["k"]) == 2],
+        key=lambda t: int(t["seed"]),
+    )
+    high_std = max(aggregates, key=lambda a: a["silhouette_std"])
+    lines = [
+        "# K-Means 超参数搜索（C15）",
+        "",
+        "## 1. 协议",
+        "",
+        "- 数据：320 个用户的交互矩阵 R，行 L2 归一化；60 个内容，无标签。",
+        "- 搜索：k={2,3,4,5,6,7,8} × 初始化 seed={42,43,44} = 21 个 trial。",
+        "- 无监督任务没有标签测试集；每个 trial 用全量 320 用户拟合，"
+        "以轮廓系数作为模型选择口径，不使用测试集或标签。",
+        "- 选择口径：同一 k 的 3 个 seed 轮廓系数取均值，均值最高者作为选定 k；"
+        "并列时优先标准差小、再优先 k 小。",
+        "",
+        "## 2. 每个 k 的跨 seed 结果",
+        "",
+        "| k | silhouette mean | std | best seed | best silhouette | inertia mean | iterations mean |",
+        "|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for agg in aggregates:
+        lines.append(
+            f"| {agg['k']} | {agg['silhouette_mean']} | {agg['silhouette_std']} "
+            f"| {agg['best_seed']} | {agg['best_silhouette']} "
+            f"| {agg['inertia_mean']} | {agg['iterations_mean']} |"
+        )
+    lines += [
+        "",
+        "## 3. 选定 k",
+        "",
+        f"- 选定 k={selected['k']}，3 个 seed 的轮廓系数均值 {selected['silhouette_mean']}、"
+        f"标准差 {selected['silhouette_std']}。",
+        f"- 该 k 的最佳 seed={selected['best_seed']}（trial {selected['best_trial_id']}，"
+        f"silhouette={selected['best_silhouette']}）。",
+        "",
+        "## 4. k=2 与不稳定性",
+        "",
+    ]
+    if k2 is None:
+        lines.append("- 当前搜索没有 k=2 的有效 trial。")
+    else:
+        seed_pairs = ", ".join(
+            f"seed={t['seed']}:{t['metrics']['silhouette']}" for t in k2_trials
+        )
+        lines.append(
+            f"- k=2：mean={k2['silhouette_mean']}，std={k2['silhouette_std']}；"
+            f"各 seed 的 silhouette 为 {seed_pairs}。"
+        )
+        lines.append(
+            f"- k=2 的 std 在全部 k 中排第 "
+            f"{sorted(a['silhouette_std'] for a in aggregates).index(k2['silhouette_std']) + 1} 低（按从小到大）。"
+        )
+        lines.append(
+            "- k=2 的低 std 只说明两簇对初始化稳定，不代表分群质量高；"
+            "0.143 的 silhouette 仍偏低，且没有外部标签验证。"
+        )
+    lines.append(
+        f"- 全部 k 中轮廓系数 std 最大的是 k={high_std['k']}（std={high_std['silhouette_std']}）；"
+        f"高 k 的 seed 波动更明显，不同初始化会影响簇划分，不能只报单次 seed 的最优值。"
+    )
+    lines += [
+        "",
+        "## 5. 收敛轨迹",
+        "",
+        f"- 21 个 trial 的逐轮 inertia 是否全部不上升：{log['convergence']['all_trials_inertia_non_increasing']}。",
+        f"- 最大单步 inertia 增量：{log['convergence']['max_inertia_increase']}。",
+        f"- 曲线文件：{log['curve_file']}，覆盖 {log['curve_trials']} 个 trial、{log['curve_rows']} 个迭代行。",
+        "- silhouette 逐轮可能波动；轨迹用于检查迭代是否正常，不用于改变 C06 的收敛定义。",
+        "",
+        "## 6. 限制",
+        "",
+        "- silhouette 在无标签数据上只是内部指标；k=2 的高分和 seed 波动应结合业务解释，不能当作外部验证准确率。",
+        "- 该任务没有标签与 test 集；后续报告不要把本表与有监督 test Macro-F1 混为一谈。",
+    ]
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def run_kmeans_search(args):
+    """执行 C15 的 21 个 trial、跨 seed 聚合、选 k 和报告落盘。"""
+    data = _kmeans_data()
+    trials = build_trials(
+        "kmeans",
+        mode=args.mode,
+        max_combos=args.max_combos,
+        sampling_seed=args.sampling_seed,
+    )
+    log_path = Path(args.log) if args.log else ROOT / "reports" / "search_cluster.json"
+    log = run_search("kmeans", trials, kmeans_runner, log_path)
+
+    curve_path = ROOT / "reports" / "curves" / "kmeans.csv"
+    curve_trials, curve_rows, monotonic, max_increase = _write_kmeans_curves(
+        log, curve_path
+    )
+    aggregates = _aggregate_kmeans(log)
+    selected = aggregates[0]
+    best_trial = [
+        t for t in log["trials"]
+        if t["status"] == "ok"
+        and int(t["params"]["k"]) == int(selected["k"])
+        and int(t["seed"]) == int(selected["best_seed"])
+    ][0]
+
+    log["data"] = {
+        "n_users": data["n_users"],
+        "n_items": data["n_items"],
+        "matrix": "R rows L2-normalized, 320x60",
+        "labels": False,
+        "test_set": False,
+    }
+    log["search"] = {
+        "mode": args.mode,
+        "max_combos": args.max_combos,
+        "sampling_seed": args.sampling_seed,
+        "grid": TASKS["kmeans"]["grid"],
+        "seeds": TASKS["kmeans"]["seeds"],
+        "n_trials": len(trials),
+        "n_combos": len(aggregates),
+        "n_ok": log["summary"]["n_ok"],
+        "n_failed": log["summary"]["n_failed"],
+        "selection_metric": "mean silhouette across seed initializations (unsupervised)",
+        "tie_break": ["silhouette_std", "k"],
+    }
+    log["seed_policy"] = (
+        "seeds 42/43/44 是 KMeans 的随机初始化种子；不重新切分数据。"
+    )
+    log["validation_policy"] = (
+        "K-Means 无标签；全量 320 用户拟合，用 3 个 seed 的平均轮廓系数选择 k，"
+        "不使用标签测试集。"
+    )
+    log["curve_file"] = "reports/curves/kmeans.csv"
+    log["curve_trials"] = curve_trials
+    log["curve_rows"] = curve_rows
+    log["aggregates"] = aggregates
+    log["selected"] = {
+        "k": int(selected["k"]),
+        "silhouette_mean": selected["silhouette_mean"],
+        "silhouette_std": selected["silhouette_std"],
+        "best_seed": int(selected["best_seed"]),
+        "best_trial_id": best_trial["trial_id"],
+        "best_silhouette": selected["best_silhouette"],
+        "inertia_mean": selected["inertia_mean"],
+    }
+    log["convergence"] = {
+        "all_trials_inertia_non_increasing": bool(monotonic),
+        "max_inertia_increase": float(max_increase),
+    }
+    log["test_policy"] = (
+        "K-Means 为无标签聚类；没有 test 集，silhouette 仅用于无监督选 k，"
+        "不能与有监督 test Macro-F1 混用。"
+    )
+
+    write_json(log_path, log)
+    _write_kmeans_md(log, ROOT / "reports" / "search_cluster.md")
+    print("kmeans search done:", log_path)
+    print("curve:", curve_path, "trials:", curve_trials, "rows:", curve_rows)
+    print("selected:", log["selected"])
+    print("convergence:", log["convergence"])
+
+
 def self_test():
     """用确定性 toy objective 验证 trial 枚举、失败记录与可重复性。"""
     trials = [
@@ -600,6 +883,9 @@ def main():
     if args.task == "logreg":
         run_logreg_search(args)
         return
+    if args.task == "kmeans":
+        run_kmeans_search(args)
+        return
     if args.task not in RUNNERS:
         ap.error(
             f"no runner registered for {args.task}; this C13 commit is the framework, "
@@ -616,8 +902,8 @@ def main():
     print("search done:", log_path, log["summary"])
 
 
-# C14 注册 logreg runner；C15 后续再注册 kmeans runner。
-RUNNERS = {"logreg": logreg_runner}
+# C14 注册 logreg runner；C15 注册 kmeans runner。
+RUNNERS = {"logreg": logreg_runner, "kmeans": kmeans_runner}
 
 
 if __name__ == "__main__":

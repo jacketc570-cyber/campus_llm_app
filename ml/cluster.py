@@ -21,6 +21,38 @@ def kmeans(X, k, seed=42, iters=100):
     return labels, C, inertia
 
 
+def kmeans_history(X, k, seed=42, iters=100):
+    """与 kmeans 相同的迭代，同时记录每轮 inertia 和 silhouette。
+
+    返回 (labels, C, inertia, history, converged)。history 的每一项形如
+    {"iteration": t, "inertia": ..., "silhouette": ...}，记录在质心更新之后。
+    """
+    rng = np.random.default_rng(seed)
+    X = np.asarray(X, dtype=np.float64)
+    C = X[rng.choice(len(X), k, replace=False)].copy()
+    labels = np.full(len(X), -1, dtype=int)
+    history = []
+    converged = False
+    for iteration in range(1, iters + 1):
+        d = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)
+        new = d.argmin(axis=1)
+        if np.array_equal(new, labels):
+            converged = True
+            break
+        labels = new
+        for j in range(k):
+            if (labels == j).any():
+                C[j] = X[labels == j].mean(axis=0)
+        inertia = ((X - C[labels]) ** 2).sum()
+        history.append({
+            "iteration": iteration,
+            "inertia": float(inertia),
+            "silhouette": float(silhouette(X, labels)),
+        })
+    inertia = ((X - C[labels]) ** 2).sum()
+    return labels, C, float(inertia), history, converged
+
+
 def silhouette(X, labels):
     """轮廓系数, 取值 [-1, 1], 越大表示簇内越紧、簇间越远。"""
     X = np.asarray(X, dtype=np.float64)
