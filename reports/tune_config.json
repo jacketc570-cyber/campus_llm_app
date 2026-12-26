@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "protocol": "C11 group_stratified_split + evaluation.py; test set only used after parameter selection",
+  "tasks": {
+    "logreg": {
+      "search_mode": "grid",
+      "grid": {
+        "lr": [
+          0.2,
+          0.5
+        ],
+        "l2": [
+          0.001,
+          0.01,
+          0.1
+        ],
+        "epochs": [
+          200,
+          400
+        ]
+      },
+      "seeds": [
+        7,
+        17,
+        27
+      ],
+      "n_combos": 12,
+      "n_trials": 36
+    },
+    "kmeans": {
+      "search_mode": "grid",
+      "grid": {
+        "k": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "n_combos": 7,
+      "n_trials": 21
+    }
+  },
+  "test_policy": "参数只按验证集选择；选定后才在测试集评估一次。",
+  "seed_policy": "seeds 作为同一组参数的重复/初始化种子交给 runner，具体含义由 C14/C15 固定。"
+}
