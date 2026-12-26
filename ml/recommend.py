@@ -82,7 +82,6 @@ class SocialMF:
         n, m = R.shape
         self.P_ = rng.normal(0, 0.1, (n, self.k))
         self.Q_ = rng.normal(0, 0.1, (m, self.k))
-        D = W.sum(axis=1)
         for _ in range(self.epochs):
             for i in range(n):
                 idx = np.where(R[i] > 0)[0]
@@ -90,10 +89,11 @@ class SocialMF:
                     err = R[i, j] - self.P_[i] @ self.Q_[j]
                     self.P_[i] += self.lr * (err * self.Q_[j] - self.lam * self.P_[i])
                     self.Q_[j] += self.lr * (err * self.P_[i] - self.lam * self.Q_[j])
-                # 社交正则: 让关系紧密的用户向量彼此靠近
-                if D[i] > 0:
-                    diff = (W[i][:, None] * (self.P_[i] - self.P_)).sum(axis=0)
-                    self.P_[i] += self.lr * self.alpha * diff
+                # 社交目标 +alpha*sum_ij W_ij||P_i-P_j||^2 对 P_i 的梯度
+                # 方向是 +alpha*sum_j W_ij(P_i-P_j)，所以参数更新取负号。
+                diff = (W[i][:, None] * (self.P_[i] - self.P_)).sum(axis=0)
+                if np.any(W[i] > 0):
+                    self.P_[i] -= self.lr * self.alpha * diff
         return self
 
     def score(self, R):
