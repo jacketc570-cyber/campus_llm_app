@@ -26,8 +26,8 @@ class LogisticRegression:
     两者都按样本求和，不能用 mean 单独缩放偏置梯度。
     """
 
-    def __init__(self, lr=0.5, epochs=400, l2=0.01):
-        self.lr, self.epochs, self.l2 = lr, epochs, l2
+    def __init__(self, lr=0.5, epochs=400, l2=0.01, seed=None):
+        self.lr, self.epochs, self.l2, self.seed = lr, epochs, l2, seed
 
     def _loss_and_gradients(self, X, y):
         """返回当前参数下的总损失、权重梯度和偏置梯度。"""
@@ -45,10 +45,20 @@ class LogisticRegression:
     def fit(self, X, y):
         self.n_cls_ = int(y.max()) + 1
         n, d = X.shape
-        self.w_ = np.zeros((d, self.n_cls_))
-        self.b_ = np.zeros(self.n_cls_)
+        if self.seed is None:
+            # 保持 C05 及更早版本的默认行为：零初始化。
+            self.w_ = np.zeros((d, self.n_cls_))
+            self.b_ = np.zeros(self.n_cls_)
+        else:
+            # C14 的 seed 是参数组内的随机初始化种子，不改变训练/验证切分。
+            rng = np.random.default_rng(self.seed)
+            self.w_ = rng.normal(0.0, 0.01, size=(d, self.n_cls_))
+            self.b_ = rng.normal(0.0, 0.01, size=self.n_cls_)
+        self.loss_history_ = []
         for _ in range(self.epochs):
-            _, grad_w, grad_b = self._loss_and_gradients(X, y)
+            loss, grad_w, grad_b = self._loss_and_gradients(X, y)
+            # 记录该 epoch 更新前的损失，与 C14 曲线口径一致。
+            self.loss_history_.append(loss)
             self.w_ -= self.lr * grad_w
             self.b_ -= self.lr * grad_b
         return self
