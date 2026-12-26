@@ -1,0 +1,625 @@
+{
+  "protocol": {
+    "name": "C18 SocialMF cold-start before snapshot",
+    "code_state": "C17 baseline，SocialMF 尚未修复方向（C19 之前）",
+    "split": "ml.train._leave_out(ratio=0.2, seed=42)，按用户 80/20 留出",
+    "model": {
+      "class": "SocialMF",
+      "k": 16,
+      "epochs": 40,
+      "alpha": 0.6,
+      "lam": 0.05,
+      "lr": 0.01,
+      "seed": 42
+    },
+    "recommendation_k": 10,
+    "cold_definition": "Rtr 中训练交互数 < 3；scorable = 冷用户中 Rte 交互数 > 0"
+  },
+  "overall": {
+    "p_at_k": 0.14218750596046448,
+    "r_at_k": 0.469072163105011,
+    "k": 10,
+    "n_users": 320
+  },
+  "cold": {
+    "raw_users": 20,
+    "raw_p_at_k": 0.009999999776482582,
+    "scorable_users": 17,
+    "scorable_p_at_k": 0.0117647061124444,
+    "unscorable_user_ids": [
+      "u0286",
+      "u0307",
+      "u0320"
+    ]
+  },
+  "per_user": [
+    {
+      "user_id": "u0231",
+      "train_interactions": 2,
+      "test_interactions": 1,
+      "social_degree": 8,
+      "active_social_neighbors": 8,
+      "neighbor_ids": [
+        "u0007",
+        "u0017",
+        "u0091",
+        "u0123",
+        "u0131",
+        "u0171",
+        "u0287",
+        "u0307"
+      ],
+      "active_neighbor_ids": [
+        "u0007",
+        "u0017",
+        "u0091",
+        "u0123",
+        "u0131",
+        "u0171",
+        "u0287",
+        "u0307"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0244",
+      "train_interactions": 2,
+      "test_interactions": 1,
+      "social_degree": 6,
+      "active_social_neighbors": 6,
+      "neighbor_ids": [
+        "u0110",
+        "u0124",
+        "u0168",
+        "u0216",
+        "u0272",
+        "u0300"
+      ],
+      "active_neighbor_ids": [
+        "u0110",
+        "u0124",
+        "u0168",
+        "u0216",
+        "u0272",
+        "u0300"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0256",
+      "train_interactions": 2,
+      "test_interactions": 1,
+      "social_degree": 7,
+      "active_social_neighbors": 7,
+      "neighbor_ids": [
+        "u0004",
+        "u0060",
+        "u0063",
+        "u0064",
+        "u0140",
+        "u0182",
+        "u0240"
+      ],
+      "active_neighbor_ids": [
+        "u0004",
+        "u0060",
+        "u0063",
+        "u0064",
+        "u0140",
+        "u0182",
+        "u0240"
+      ],
+      "hits_at_10": 1,
+      "per_user_p_at_10": 0.1,
+      "scorable": true
+    },
+    {
+      "user_id": "u0261",
+      "train_interactions": 1,
+      "test_interactions": 1,
+      "social_degree": 8,
+      "active_social_neighbors": 8,
+      "neighbor_ids": [
+        "u0073",
+        "u0093",
+        "u0117",
+        "u0165",
+        "u0193",
+        "u0288",
+        "u0305",
+        "u0317"
+      ],
+      "active_neighbor_ids": [
+        "u0073",
+        "u0093",
+        "u0117",
+        "u0165",
+        "u0193",
+        "u0288",
+        "u0305",
+        "u0317"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0263",
+      "train_interactions": 2,
+      "test_interactions": 1,
+      "social_degree": 4,
+      "active_social_neighbors": 4,
+      "neighbor_ids": [
+        "u0067",
+        "u0131",
+        "u0267",
+        "u0295"
+      ],
+      "active_neighbor_ids": [
+        "u0067",
+        "u0131",
+        "u0267",
+        "u0295"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0272",
+      "train_interactions": 2,
+      "test_interactions": 1,
+      "social_degree": 6,
+      "active_social_neighbors": 6,
+      "neighbor_ids": [
+        "u0012",
+        "u0092",
+        "u0112",
+        "u0233",
+        "u0244",
+        "u0280"
+      ],
+      "active_neighbor_ids": [
+        "u0012",
+        "u0092",
+        "u0112",
+        "u0233",
+        "u0244",
+        "u0280"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0276",
+      "train_interactions": 2,
+      "test_interactions": 1,
+      "social_degree": 15,
+      "active_social_neighbors": 15,
+      "neighbor_ids": [
+        "u0012",
+        "u0044",
+        "u0064",
+        "u0088",
+        "u0104",
+        "u0108",
+        "u0116",
+        "u0167",
+        "u0178",
+        "u0207",
+        "u0208",
+        "u0228",
+        "u0260",
+        "u0264",
+        "u0288"
+      ],
+      "active_neighbor_ids": [
+        "u0012",
+        "u0044",
+        "u0064",
+        "u0088",
+        "u0104",
+        "u0108",
+        "u0116",
+        "u0167",
+        "u0178",
+        "u0207",
+        "u0208",
+        "u0228",
+        "u0260",
+        "u0264",
+        "u0288"
+      ],
+      "hits_at_10": 1,
+      "per_user_p_at_10": 0.1,
+      "scorable": true
+    },
+    {
+      "user_id": "u0277",
+      "train_interactions": 1,
+      "test_interactions": 1,
+      "social_degree": 7,
+      "active_social_neighbors": 7,
+      "neighbor_ids": [
+        "u0005",
+        "u0037",
+        "u0039",
+        "u0185",
+        "u0257",
+        "u0297",
+        "u0313"
+      ],
+      "active_neighbor_ids": [
+        "u0005",
+        "u0037",
+        "u0039",
+        "u0185",
+        "u0257",
+        "u0297",
+        "u0313"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0278",
+      "train_interactions": 2,
+      "test_interactions": 1,
+      "social_degree": 6,
+      "active_social_neighbors": 6,
+      "neighbor_ids": [
+        "u0002",
+        "u0010",
+        "u0033",
+        "u0185",
+        "u0214",
+        "u0286"
+      ],
+      "active_neighbor_ids": [
+        "u0002",
+        "u0010",
+        "u0033",
+        "u0185",
+        "u0214",
+        "u0286"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0284",
+      "train_interactions": 2,
+      "test_interactions": 1,
+      "social_degree": 2,
+      "active_social_neighbors": 2,
+      "neighbor_ids": [
+        "u0044",
+        "u0204"
+      ],
+      "active_neighbor_ids": [
+        "u0044",
+        "u0204"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0286",
+      "train_interactions": 1,
+      "test_interactions": 0,
+      "social_degree": 9,
+      "active_social_neighbors": 9,
+      "neighbor_ids": [
+        "u0038",
+        "u0102",
+        "u0118",
+        "u0171",
+        "u0190",
+        "u0269",
+        "u0278",
+        "u0306",
+        "u0318"
+      ],
+      "active_neighbor_ids": [
+        "u0038",
+        "u0102",
+        "u0118",
+        "u0171",
+        "u0190",
+        "u0269",
+        "u0278",
+        "u0306",
+        "u0318"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": false
+    },
+    {
+      "user_id": "u0287",
+      "train_interactions": 1,
+      "test_interactions": 1,
+      "social_degree": 7,
+      "active_social_neighbors": 7,
+      "neighbor_ids": [
+        "u0011",
+        "u0039",
+        "u0059",
+        "u0137",
+        "u0179",
+        "u0231",
+        "u0303"
+      ],
+      "active_neighbor_ids": [
+        "u0011",
+        "u0039",
+        "u0059",
+        "u0137",
+        "u0179",
+        "u0231",
+        "u0303"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0298",
+      "train_interactions": 1,
+      "test_interactions": 1,
+      "social_degree": 7,
+      "active_social_neighbors": 7,
+      "neighbor_ids": [
+        "u0048",
+        "u0066",
+        "u0106",
+        "u0160",
+        "u0198",
+        "u0258",
+        "u0290"
+      ],
+      "active_neighbor_ids": [
+        "u0048",
+        "u0066",
+        "u0106",
+        "u0160",
+        "u0198",
+        "u0258",
+        "u0290"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0301",
+      "train_interactions": 2,
+      "test_interactions": 1,
+      "social_degree": 5,
+      "active_social_neighbors": 5,
+      "neighbor_ids": [
+        "u0157",
+        "u0173",
+        "u0185",
+        "u0226",
+        "u0305"
+      ],
+      "active_neighbor_ids": [
+        "u0157",
+        "u0173",
+        "u0185",
+        "u0226",
+        "u0305"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0307",
+      "train_interactions": 1,
+      "test_interactions": 0,
+      "social_degree": 5,
+      "active_social_neighbors": 5,
+      "neighbor_ids": [
+        "u0037",
+        "u0175",
+        "u0231",
+        "u0235",
+        "u0255"
+      ],
+      "active_neighbor_ids": [
+        "u0037",
+        "u0175",
+        "u0231",
+        "u0235",
+        "u0255"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": false
+    },
+    {
+      "user_id": "u0309",
+      "train_interactions": 1,
+      "test_interactions": 1,
+      "social_degree": 5,
+      "active_social_neighbors": 5,
+      "neighbor_ids": [
+        "u0012",
+        "u0121",
+        "u0169",
+        "u0245",
+        "u0253"
+      ],
+      "active_neighbor_ids": [
+        "u0012",
+        "u0121",
+        "u0169",
+        "u0245",
+        "u0253"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0310",
+      "train_interactions": 1,
+      "test_interactions": 1,
+      "social_degree": 3,
+      "active_social_neighbors": 3,
+      "neighbor_ids": [
+        "u0037",
+        "u0178",
+        "u0318"
+      ],
+      "active_neighbor_ids": [
+        "u0037",
+        "u0178",
+        "u0318"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0312",
+      "train_interactions": 1,
+      "test_interactions": 1,
+      "social_degree": 6,
+      "active_social_neighbors": 6,
+      "neighbor_ids": [
+        "u0016",
+        "u0028",
+        "u0104",
+        "u0148",
+        "u0188",
+        "u0204"
+      ],
+      "active_neighbor_ids": [
+        "u0016",
+        "u0028",
+        "u0104",
+        "u0148",
+        "u0188",
+        "u0204"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0319",
+      "train_interactions": 2,
+      "test_interactions": 1,
+      "social_degree": 7,
+      "active_social_neighbors": 7,
+      "neighbor_ids": [
+        "u0055",
+        "u0087",
+        "u0093",
+        "u0175",
+        "u0176",
+        "u0235",
+        "u0311"
+      ],
+      "active_neighbor_ids": [
+        "u0055",
+        "u0087",
+        "u0093",
+        "u0175",
+        "u0176",
+        "u0235",
+        "u0311"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": true
+    },
+    {
+      "user_id": "u0320",
+      "train_interactions": 0,
+      "test_interactions": 0,
+      "social_degree": 6,
+      "active_social_neighbors": 6,
+      "neighbor_ids": [
+        "u0063",
+        "u0072",
+        "u0148",
+        "u0232",
+        "u0260",
+        "u0288"
+      ],
+      "active_neighbor_ids": [
+        "u0063",
+        "u0072",
+        "u0148",
+        "u0232",
+        "u0260",
+        "u0288"
+      ],
+      "hits_at_10": 0,
+      "per_user_p_at_10": 0.0,
+      "scorable": false
+    }
+  ],
+  "causes": {
+    "social_regularization": {
+      "location": "ml/recommend.py:71-72（目标函数）、ml/recommend.py:93-96（当前更新）",
+      "description": "目标含 +alpha * sum_ij W_ij ||P_i-P_j||^2；当前 P_i 更新为 P_i += lr*alpha*diff，按目标对 P_i 的负梯度应使用相反方向。这是待修复的代码原因，C19 处理；C18 保持原实现。",
+      "evidence": "当前 SocialMF 未修复，C18 before 结果即来自该实现；C18 不修改 SocialMF，也不声称方向 bug 单独造成全部冷启动失败。"
+    },
+    "sparse_data": {
+      "cold_users": 20,
+      "train_interaction_counts": {
+        "0": 1,
+        "1": 9,
+        "2": 10
+      },
+      "cold_train_zero_or_one_two": "19 人训练交互为 1–2 条，1 人交互为 0 条",
+      "scorable_users": 17,
+      "scorable_test_interactions": {
+        "1": 17
+      },
+      "unscorable_users": [
+        "u0286",
+        "u0307",
+        "u0320"
+      ],
+      "social_degree_min_max": [
+        2,
+        15
+      ],
+      "active_social_neighbors_min_max": [
+        2,
+        15
+      ],
+      "description": "冷用户行为数据很少；20 人并非没有社交边，但“有邻居”不等于“训练行为足够”。C18 不将 3 个零测试交互用户算作 scorable；它们在 raw 中保留，在 scorable 中排除。"
+    },
+    "c19_c20_division": {
+      "C19": "修复 SocialMF 社交正则更新方向（代码原因）。",
+      "C20": "改进冷启动的社交邻居/热门回退（稀疏与行为不足）。",
+      "causal_statement": "方向问题和稀疏数据都会降低冷启动效果；C18 不声称某一个单独造成全部失败，具体修复效果分别由 C19、C20 验证。"
+    }
+  },
+  "metadata": {
+    "source_reports": [
+      "C11 ml/evaluation.py",
+      "C11 ml/train.py:_leave_out",
+      "C17 当前 ml/recommend.py（未修复 SocialMF）"
+    ],
+    "users": 320,
+    "items": 60,
+    "interactions": 5290,
+    "social_edges": 971
+  }
+}
