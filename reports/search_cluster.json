@@ -1,0 +1,596 @@
+{
+  "task": "kmeans",
+  "protocol": "C11 group_stratified_split + evaluation.py; test set only used after parameter selection",
+  "trials": [
+    {
+      "trial_id": "t0001",
+      "params": {
+        "k": 2
+      },
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.1432278922049024,
+        "inertia": 205.13022813352825,
+        "iterations": 3,
+        "converged": true,
+        "sec": 0.150018
+      },
+      "duration_sec": 0.150034,
+      "error": null
+    },
+    {
+      "trial_id": "t0002",
+      "params": {
+        "k": 2
+      },
+      "seed": 43,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.14338669466917967,
+        "inertia": 205.13255698028348,
+        "iterations": 7,
+        "converged": true,
+        "sec": 0.285014
+      },
+      "duration_sec": 0.285033,
+      "error": null
+    },
+    {
+      "trial_id": "t0003",
+      "params": {
+        "k": 2
+      },
+      "seed": 44,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.14338669466917967,
+        "inertia": 205.13255698028348,
+        "iterations": 7,
+        "converged": true,
+        "sec": 0.277027
+      },
+      "duration_sec": 0.277047,
+      "error": null
+    },
+    {
+      "trial_id": "t0004",
+      "params": {
+        "k": 3
+      },
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.11578084639106223,
+        "inertia": 194.63625374817207,
+        "iterations": 5,
+        "converged": true,
+        "sec": 0.183695
+      },
+      "duration_sec": 0.183714,
+      "error": null
+    },
+    {
+      "trial_id": "t0005",
+      "params": {
+        "k": 3
+      },
+      "seed": 43,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.10910550196829791,
+        "inertia": 200.40234912051488,
+        "iterations": 7,
+        "converged": true,
+        "sec": 0.23342
+      },
+      "duration_sec": 0.233437,
+      "error": null
+    },
+    {
+      "trial_id": "t0006",
+      "params": {
+        "k": 3
+      },
+      "seed": 44,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.0978274377900255,
+        "inertia": 200.1514401093509,
+        "iterations": 17,
+        "converged": true,
+        "sec": 0.556948
+      },
+      "duration_sec": 0.556961,
+      "error": null
+    },
+    {
+      "trial_id": "t0007",
+      "params": {
+        "k": 4
+      },
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.09206104643784575,
+        "inertia": 189.24506218337726,
+        "iterations": 12,
+        "converged": true,
+        "sec": 0.418424
+      },
+      "duration_sec": 0.41844,
+      "error": null
+    },
+    {
+      "trial_id": "t0008",
+      "params": {
+        "k": 4
+      },
+      "seed": 43,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.08360977646439252,
+        "inertia": 188.46873523282486,
+        "iterations": 18,
+        "converged": true,
+        "sec": 0.621457
+      },
+      "duration_sec": 0.621475,
+      "error": null
+    },
+    {
+      "trial_id": "t0009",
+      "params": {
+        "k": 4
+      },
+      "seed": 44,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.06852169756845536,
+        "inertia": 194.95770388789168,
+        "iterations": 6,
+        "converged": true,
+        "sec": 0.207049
+      },
+      "duration_sec": 0.207066,
+      "error": null
+    },
+    {
+      "trial_id": "t0010",
+      "params": {
+        "k": 5
+      },
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.06669752678937935,
+        "inertia": 186.830367247792,
+        "iterations": 10,
+        "converged": true,
+        "sec": 0.358836
+      },
+      "duration_sec": 0.358851,
+      "error": null
+    },
+    {
+      "trial_id": "t0011",
+      "params": {
+        "k": 5
+      },
+      "seed": 43,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.0843550615513666,
+        "inertia": 186.2992577562404,
+        "iterations": 6,
+        "converged": true,
+        "sec": 0.214774
+      },
+      "duration_sec": 0.214793,
+      "error": null
+    },
+    {
+      "trial_id": "t0012",
+      "params": {
+        "k": 5
+      },
+      "seed": 44,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.08367478482424881,
+        "inertia": 185.58660581942402,
+        "iterations": 9,
+        "converged": true,
+        "sec": 0.323775
+      },
+      "duration_sec": 0.323791,
+      "error": null
+    },
+    {
+      "trial_id": "t0013",
+      "params": {
+        "k": 6
+      },
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.07559289016914525,
+        "inertia": 183.5230842716527,
+        "iterations": 11,
+        "converged": true,
+        "sec": 0.416143
+      },
+      "duration_sec": 0.416159,
+      "error": null
+    },
+    {
+      "trial_id": "t0014",
+      "params": {
+        "k": 6
+      },
+      "seed": 43,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.01344479768448686,
+        "inertia": 179.91244363485913,
+        "iterations": 7,
+        "converged": true,
+        "sec": 0.258809
+      },
+      "duration_sec": 0.258825,
+      "error": null
+    },
+    {
+      "trial_id": "t0015",
+      "params": {
+        "k": 6
+      },
+      "seed": 44,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.08353958006908083,
+        "inertia": 182.6802682747942,
+        "iterations": 6,
+        "converged": true,
+        "sec": 0.222892
+      },
+      "duration_sec": 0.222908,
+      "error": null
+    },
+    {
+      "trial_id": "t0016",
+      "params": {
+        "k": 7
+      },
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.0917097720565585,
+        "inertia": 179.00090276051625,
+        "iterations": 8,
+        "converged": true,
+        "sec": 0.309665
+      },
+      "duration_sec": 0.309686,
+      "error": null
+    },
+    {
+      "trial_id": "t0017",
+      "params": {
+        "k": 7
+      },
+      "seed": 43,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.022438698080861647,
+        "inertia": 176.43941007087824,
+        "iterations": 8,
+        "converged": true,
+        "sec": 0.307198
+      },
+      "duration_sec": 0.307213,
+      "error": null
+    },
+    {
+      "trial_id": "t0018",
+      "params": {
+        "k": 7
+      },
+      "seed": 44,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.09000238416530973,
+        "inertia": 180.5328384050236,
+        "iterations": 6,
+        "converged": true,
+        "sec": 0.232553
+      },
+      "duration_sec": 0.23257,
+      "error": null
+    },
+    {
+      "trial_id": "t0019",
+      "params": {
+        "k": 8
+      },
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.08951284648484528,
+        "inertia": 177.57802872587172,
+        "iterations": 13,
+        "converged": true,
+        "sec": 0.524976
+      },
+      "duration_sec": 0.524993,
+      "error": null
+    },
+    {
+      "trial_id": "t0020",
+      "params": {
+        "k": 8
+      },
+      "seed": 43,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.02640899446805196,
+        "inertia": 174.49557668566953,
+        "iterations": 6,
+        "converged": true,
+        "sec": 0.239423
+      },
+      "duration_sec": 0.239438,
+      "error": null
+    },
+    {
+      "trial_id": "t0021",
+      "params": {
+        "k": 8
+      },
+      "seed": 44,
+      "status": "ok",
+      "metrics": {
+        "silhouette": 0.08052047167945209,
+        "inertia": 177.47174204739434,
+        "iterations": 14,
+        "converged": true,
+        "sec": 0.560991
+      },
+      "duration_sec": 0.561007,
+      "error": null
+    }
+  ],
+  "summary": {
+    "n_trials": 21,
+    "n_ok": 21,
+    "n_failed": 0,
+    "total_sec": 6.930701,
+    "completed": true
+  },
+  "data": {
+    "n_users": 320,
+    "n_items": 60,
+    "matrix": "R rows L2-normalized, 320x60",
+    "labels": false,
+    "test_set": false
+  },
+  "search": {
+    "mode": "grid",
+    "max_combos": null,
+    "sampling_seed": 0,
+    "grid": {
+      "k": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "n_trials": 21,
+    "n_combos": 7,
+    "n_ok": 21,
+    "n_failed": 0,
+    "selection_metric": "mean silhouette across seed initializations (unsupervised)",
+    "tie_break": [
+      "silhouette_std",
+      "k"
+    ]
+  },
+  "seed_policy": "seeds 42/43/44 是 KMeans 的随机初始化种子；不重新切分数据。",
+  "validation_policy": "K-Means 无标签；全量 320 用户拟合，用 3 个 seed 的平均轮廓系数选择 k，不使用标签测试集。",
+  "curve_file": "reports/curves/kmeans.csv",
+  "curve_trials": 21,
+  "curve_rows": 186,
+  "aggregates": [
+    {
+      "k": 2,
+      "params": {
+        "k": 2
+      },
+      "n_seeds": 3,
+      "trial_ids": [
+        "t0001",
+        "t0002",
+        "t0003"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "silhouette_mean": 0.143334,
+      "silhouette_std": 7.5e-05,
+      "inertia_mean": 205.131781,
+      "iterations_mean": 5.667,
+      "best_seed": 43,
+      "best_silhouette": 0.143387,
+      "best_inertia": 205.132557
+    },
+    {
+      "k": 3,
+      "params": {
+        "k": 3
+      },
+      "n_seeds": 3,
+      "trial_ids": [
+        "t0004",
+        "t0005",
+        "t0006"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "silhouette_mean": 0.107571,
+      "silhouette_std": 0.007409,
+      "inertia_mean": 198.396681,
+      "iterations_mean": 9.667,
+      "best_seed": 42,
+      "best_silhouette": 0.115781,
+      "best_inertia": 194.636254
+    },
+    {
+      "k": 4,
+      "params": {
+        "k": 4
+      },
+      "n_seeds": 3,
+      "trial_ids": [
+        "t0007",
+        "t0008",
+        "t0009"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "silhouette_mean": 0.081398,
+      "silhouette_std": 0.009736,
+      "inertia_mean": 190.8905,
+      "iterations_mean": 12.0,
+      "best_seed": 42,
+      "best_silhouette": 0.092061,
+      "best_inertia": 189.245062
+    },
+    {
+      "k": 5,
+      "params": {
+        "k": 5
+      },
+      "n_seeds": 3,
+      "trial_ids": [
+        "t0010",
+        "t0011",
+        "t0012"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "silhouette_mean": 0.078242,
+      "silhouette_std": 0.008168,
+      "inertia_mean": 186.238744,
+      "iterations_mean": 8.333,
+      "best_seed": 43,
+      "best_silhouette": 0.084355,
+      "best_inertia": 186.299258
+    },
+    {
+      "k": 7,
+      "params": {
+        "k": 7
+      },
+      "n_seeds": 3,
+      "trial_ids": [
+        "t0016",
+        "t0017",
+        "t0018"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "silhouette_mean": 0.06805,
+      "silhouette_std": 0.03226,
+      "inertia_mean": 178.657717,
+      "iterations_mean": 7.333,
+      "best_seed": 42,
+      "best_silhouette": 0.09171,
+      "best_inertia": 179.000903
+    },
+    {
+      "k": 8,
+      "params": {
+        "k": 8
+      },
+      "n_seeds": 3,
+      "trial_ids": [
+        "t0019",
+        "t0020",
+        "t0021"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "silhouette_mean": 0.065481,
+      "silhouette_std": 0.027871,
+      "inertia_mean": 176.515116,
+      "iterations_mean": 11.0,
+      "best_seed": 42,
+      "best_silhouette": 0.089513,
+      "best_inertia": 177.578029
+    },
+    {
+      "k": 6,
+      "params": {
+        "k": 6
+      },
+      "n_seeds": 3,
+      "trial_ids": [
+        "t0013",
+        "t0014",
+        "t0015"
+      ],
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "silhouette_mean": 0.057526,
+      "silhouette_std": 0.031338,
+      "inertia_mean": 182.038599,
+      "iterations_mean": 8.0,
+      "best_seed": 44,
+      "best_silhouette": 0.08354,
+      "best_inertia": 182.680268
+    }
+  ],
+  "selected": {
+    "k": 2,
+    "silhouette_mean": 0.143334,
+    "silhouette_std": 7.5e-05,
+    "best_seed": 43,
+    "best_trial_id": "t0002",
+    "best_silhouette": 0.143387,
+    "inertia_mean": 205.131781
+  },
+  "convergence": {
+    "all_trials_inertia_non_increasing": true,
+    "max_inertia_increase": 0.0
+  },
+  "test_policy": "K-Means 为无标签聚类；没有 test 集，silhouette 仅用于无监督选 k，不能与有监督 test Macro-F1 混用。"
+}
