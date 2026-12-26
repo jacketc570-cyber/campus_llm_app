@@ -11,14 +11,24 @@
   python scripts/tune.py --self-test
 """
 import argparse
+import csv
 import itertools
 import json
 import random
+import sys
 import time
 from pathlib import Path
 
+import numpy as np
+
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "ml"))
+
+import data as D  # noqa: E402
+import evaluation as EV  # noqa: E402
+import supervised as SV  # noqa: E402
+
 PROTOCOL = (
     "C11 group_stratified_split + evaluation.py; "
     "test set only used after parameter selection"
@@ -208,6 +218,319 @@ def run_search(task, trials, runner, log_path, validator=None, writer=None):
     return log
 
 
+_LOGREG_CACHE = None
+
+
+def _logreg_data():
+    """加载 logreg 搜索共用的 C11 固定切分数据（seed=42）。"""
+    global _LOGREG_CACHE
+    if _LOGREG_CACHE is None:
+        data = D.load_all(str(ROOT / "data"))
+        texts = data["texts"]
+        X, y, _, labels = D.build_text_matrix(texts)
+        tr, va, te = EV.group_stratified_split(
+            texts, ratios=(0.6, 0.2, 0.2), seed=42
+        )
+        _LOGREG_CACHE = {
+            "X": X,
+            "y": y,
+            "tr": tr,
+            "va": va,
+            "te": te,
+            "labels": labels,
+            "n_texts": len(texts),
+            "n_unique_texts": len({row["text"] for row in texts}),
+        }
+    return _LOGREG_CACHE
+
+
+def logreg_runner(params, seed):
+    """C14 trial runner：只在 train 上训练，在 val 上比较；不触碰 test。"""
+    data = _logreg_data()
+    X, y = data["X"], data["y"]
+    tr, va = data["tr"], data["va"]
+
+    started = time.perf_counter()
+    model = SV.LogisticRegression(
+        lr=float(params["lr"]),
+        l2=float(params["l2"]),
+        epochs=int(params["epochs"]),
+        seed=int(seed),
+    ).fit(X[tr], y[tr])
+    elapsed = time.perf_counter() - started
+
+    train_metrics = EV.classification_metrics(y[tr], model.predict(X[tr]))
+    val_metrics = EV.classification_metrics(y[va], model.predict(X[va]))
+    return {
+        "val_accuracy": float(val_metrics["accuracy"]),
+        "val_macro_f1": float(val_metrics["macro_f1"]),
+        "train_accuracy": float(train_metrics["accuracy"]),
+        "last_loss": float(model.loss_history_[-1]),
+        "sec": round(elapsed, 6),
+        "loss_history": [float(value) for value in model.loss_history_],
+    }
+
+
+def _params_key(params):
+    return tuple((key, params[key]) for key in sorted(params))
+
+
+def _aggregate_logreg(log):
+    groups = {}
+    for trial in log["trials"]:
+        if trial["status"] != "ok":
+            continue
+        groups.setdefault(_params_key(trial["params"]), []).append(trial)
+
+    aggregates = []
+    for trials in groups.values():
+        params = trials[0]["params"]
+        val_f1 = [t["metrics"]["val_macro_f1"] for t in trials]
+        val_acc = [t["metrics"]["val_accuracy"] for t in trials]
+        train_acc = [t["metrics"]["train_accuracy"] for t in trials]
+        losses = [t["metrics"]["last_loss"] for t in trials]
+        aggregates.append({
+            "params": params,
+            "n_seeds": len(trials),
+            "trial_ids": [t["trial_id"] for t in trials],
+            "val_macro_f1_mean": round(float(np.mean(val_f1)), 6),
+            "val_macro_f1_std": round(float(np.std(val_f1)), 6),
+            "val_accuracy_mean": round(float(np.mean(val_acc)), 6),
+            "train_accuracy_mean": round(float(np.mean(train_acc)), 6),
+            "last_loss_mean": round(float(np.mean(losses)), 8),
+            "total_sec": round(
+                sum(float(t.get("duration_sec") or 0.0) for t in trials), 6
+            ),
+        })
+    aggregates.sort(key=lambda item: (
+        -item["val_macro_f1_mean"],
+        item["val_macro_f1_std"],
+        item["total_sec"],
+        _params_key(item["params"]),
+    ))
+    return aggregates
+
+
+def _best_trial_for_params(log, params):
+    candidates = [
+        t for t in log["trials"]
+        if t["status"] == "ok" and t["params"] == params
+    ]
+    return sorted(candidates, key=lambda t: (
+        -t["metrics"]["val_macro_f1"],
+        -t["metrics"]["val_accuracy"],
+        t["metrics"]["last_loss"],
+        int(t["seed"]),
+    ))[0]
+
+
+def _write_logreg_curves(log, path):
+    """从 trial 结果中抽取每 epoch loss 并写出曲线 CSV。"""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = 0
+    trials = 0
+    with path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow([
+            "trial_id", "lr", "l2", "epochs", "seed", "epoch", "loss",
+        ])
+        for trial in log["trials"]:
+            metrics = trial.get("metrics")
+            history = None
+            if trial["status"] == "ok" and isinstance(metrics, dict):
+                history = metrics.pop("loss_history", None)
+            if history is None:
+                continue
+            expected = int(trial["params"]["epochs"])
+            if len(history) != expected:
+                raise ValueError(
+                    f"{trial['trial_id']} curve length {len(history)} != epochs {expected}"
+                )
+            trials += 1
+            params = trial["params"]
+            for epoch, loss in enumerate(history, start=1):
+                writer.writerow([
+                    trial["trial_id"], params["lr"], params["l2"],
+                    params["epochs"], trial["seed"], epoch, f"{loss:.10f}",
+                ])
+                rows += 1
+    return trials, rows
+
+
+def _write_logreg_md(log, path):
+    """生成 C14 搜索报告，所有结论引用实际 trial/聚合结果。"""
+    selected = log["selected"]
+    final = log["final_test"]
+    aggregates = log["aggregates"]
+    successful = [t for t in log["trials"] if t["status"] == "ok"]
+    best_trial = max(
+        successful, key=lambda t: (t["metrics"]["val_macro_f1"], -int(t["seed"]))
+    )
+    worst_trial = min(
+        successful, key=lambda t: (t["metrics"]["val_macro_f1"], int(t["seed"]))
+    )
+    high_std = max(aggregates, key=lambda a: a["val_macro_f1_std"])
+    selected_agg = aggregates[0]
+    gap = selected_agg["train_accuracy_mean"] - selected_agg["val_accuracy_mean"]
+
+    lines = [
+        "# 逻辑回归超参数搜索（C14）",
+        "",
+        "## 1. 协议",
+        "",
+        "- 数据：900 行文本，121 个唯一文本组（含 groupB 噪声）；按 C11 `group_stratified_split(seed=42)` 固定切分。",
+        f"- 切分：train {log['split']['n_train']} / val {log['split']['n_val']} / test {log['split']['n_test']} 行；train+val = {log['split']['train_val_rows']} 行。",
+        "- 搜索：12 个参数组合 × 3 个随机初始化 seed（7/17/27）= 36 个 trial。",
+        "- 每个 trial 只在 train 上拟合、在 val 上比较；test 只在选定参数后评估一次。",
+        "- 参数：`lr={0.2, 0.5}`、`l2={0.001, 0.01, 0.1}`、`epochs={200, 400}`。",
+        "",
+        "## 2. Top 组合（按 val Macro-F1 均值）",
+        "",
+        "| 排名 | lr | l2 | epochs | val Macro-F1 mean | std | val Acc mean | train Acc mean | 总耗时(s) | trials |",
+        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for rank, agg in enumerate(aggregates[:5], start=1):
+        params = agg["params"]
+        lines.append(
+            f"| {rank} | {params['lr']} | {params['l2']} | {params['epochs']} "
+            f"| {agg['val_macro_f1_mean']} | {agg['val_macro_f1_std']} "
+            f"| {agg['val_accuracy_mean']} | {agg['train_accuracy_mean']} "
+            f"| {agg['total_sec']} | {', '.join(agg['trial_ids'])} |"
+        )
+    lines += [
+        "",
+        "完整 12 组聚合和 36 个 trial 明细见 `reports/search_logreg.json`。",
+        "",
+        "## 3. 选定参数与 test",
+        "",
+        f"- 选定参数：`lr={selected['params']['lr']}, l2={selected['params']['l2']}, epochs={selected['params']['epochs']}`，"
+        f"对应验证均值 {selected['selection_mean_val_macro_f1']}、标准差 {selected['selection_std_val_macro_f1']}。",
+        f"- 选定 seed：{selected['best_seed']}（trial `{selected['best_trial_id']}`，val Macro-F1={selected['best_val_macro_f1']}）。",
+        f"- 重拟合：train+val {selected['final_fit_rows']} 行；test {selected['final_test_rows']} 行，只评估一次。",
+        f"- final_test：accuracy={final['accuracy']}, macro_f1={final['macro_f1']}。",
+        "",
+        "## 4. loss 曲线",
+        "",
+        f"- 曲线文件：`{log['curve_file']}`；覆盖 {log['curve_trials']} 个 trial、{log['curve_rows']} 个 epoch 行。",
+        "- CSV 列：trial_id、lr、l2、epochs、seed、epoch、loss；trial_id 与搜索 JSON 对应。",
+        "",
+        "## 5. 高方差 / 过拟合观察",
+        "",
+        f"- 个体 trial 中 val Macro-F1 最高的是 `{best_trial['trial_id']}`（{best_trial['metrics']['val_macro_f1']}，seed={best_trial['seed']}），"
+        f"最低的是 `{worst_trial['trial_id']}`（{worst_trial['metrics']['val_macro_f1']}，seed={worst_trial['seed']}）。",
+        f"- 3 个 seed 间 val Macro-F1 标准差最大的参数组是 `lr={high_std['params']['lr']}, l2={high_std['params']['l2']}, epochs={high_std['params']['epochs']}`"
+        f"（std={high_std['val_macro_f1_std']}，trial: {', '.join(high_std['trial_ids'])}），说明 seed 初始化会带来不可忽略的波动。",
+        f"- 选定组合的训练准确率均值 {selected_agg['train_accuracy_mean']}、验证准确率均值 {selected_agg['val_accuracy_mean']}，"
+        f"差值为 {gap:.6f}；train-val 差距用于判断过拟合风险，最终效果仍以只评估一次的 test 为准。",
+        "",
+        "## 6. 规模与限制",
+        "",
+        f"- trial 状态：{log['search']['n_ok']} ok / {log['search']['n_failed']} failed；失败会保留在 JSON 的 error 字段中。",
+        "- 本报告不把 test 指标写进任何 trial；“final_test”只出现在选定参数之后。",
+    ]
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def run_logreg_search(args):
+    """执行 C14 的 36 个 trial、聚合、选参、单次 test 和报告落盘。"""
+    data = _logreg_data()
+    trials = build_trials(
+        "logreg",
+        mode=args.mode,
+        max_combos=args.max_combos,
+        sampling_seed=args.sampling_seed,
+    )
+    log_path = Path(args.log) if args.log else ROOT / "reports" / "search_logreg.json"
+    log = run_search("logreg", trials, logreg_runner, log_path)
+
+    curve_path = ROOT / "reports" / "curves" / "logreg.csv"
+    curve_trials, curve_rows = _write_logreg_curves(log, curve_path)
+
+    aggregates = _aggregate_logreg(log)
+    selected_agg = aggregates[0]
+    best_trial = _best_trial_for_params(log, selected_agg["params"])
+    split = {
+        "method": "C11 group_stratified_split",
+        "seed": 42,
+        "ratios": [0.6, 0.2, 0.2],
+        "source_rows": data["n_texts"],
+        "unique_texts": data["n_unique_texts"],
+        "n_train": len(data["tr"]),
+        "n_val": len(data["va"]),
+        "n_test": len(data["te"]),
+        "train_val_rows": len(data["tr"]) + len(data["va"]),
+        "test_used_for_search": False,
+    }
+
+    params = selected_agg["params"]
+    X, y = data["X"], data["y"]
+    Xfit = np.vstack([X[data["tr"]], X[data["va"]]])
+    yfit = np.concatenate([y[data["tr"]], y[data["va"]]])
+    final_model = SV.LogisticRegression(
+        lr=float(params["lr"]),
+        l2=float(params["l2"]),
+        epochs=int(params["epochs"]),
+        seed=int(best_trial["seed"]),
+    ).fit(Xfit, yfit)
+    test_metrics = EV.classification_metrics(
+        y[data["te"]], final_model.predict(X[data["te"]])
+    )
+
+    log["split"] = split
+    log["search"] = {
+        "mode": args.mode,
+        "max_combos": args.max_combos,
+        "sampling_seed": args.sampling_seed,
+        "grid": TASKS["logreg"]["grid"],
+        "seeds": TASKS["logreg"]["seeds"],
+        "n_trials": len(trials),
+        "n_combos": len(aggregates),
+        "n_ok": log["summary"]["n_ok"],
+        "n_failed": log["summary"]["n_failed"],
+        "selection_metric": "val_macro_f1",
+        "tie_break": ["std", "total_sec"],
+    }
+    log["seed_policy"] = (
+        "seeds 7/17/27 是 LogisticRegression 的随机初始化种子；"
+        "切分固定为 C11 seed=42，不重新切分数据。"
+    )
+    log["curve_file"] = "reports/curves/logreg.csv"
+    log["curve_trials"] = curve_trials
+    log["curve_rows"] = curve_rows
+    log["aggregates"] = aggregates
+    log["selected"] = {
+        "params": params,
+        "selection_mean_val_macro_f1": selected_agg["val_macro_f1_mean"],
+        "selection_std_val_macro_f1": selected_agg["val_macro_f1_std"],
+        "best_seed": int(best_trial["seed"]),
+        "best_trial_id": best_trial["trial_id"],
+        "best_val_macro_f1": best_trial["metrics"]["val_macro_f1"],
+        "final_fit_rows": split["train_val_rows"],
+        "final_test_rows": split["n_test"],
+        "test_evaluated_once": True,
+    }
+    log["final_test"] = {
+        "accuracy": float(test_metrics["accuracy"]),
+        "macro_f1": float(test_metrics["macro_f1"]),
+        "n_test": split["n_test"],
+        "params": params,
+        "seed": int(best_trial["seed"]),
+        "note": "仅在选定参数后对 test 评估一次。",
+    }
+    log["test_policy"] = (
+        "36 个 trial 不读取 test 指标；final_test 只在选定参数和 seed 后执行一次。"
+    )
+
+    # run_search 已逐 trial 写入；这里补全聚合/选中/最终 test，并覆盖为清理掉曲线数组的版本。
+    write_json(log_path, log)
+    _write_logreg_md(log, ROOT / "reports" / "search_logreg.md")
+    print("logreg search done:", log_path)
+    print("curve:", curve_path, "trials:", curve_trials, "rows:", curve_rows)
+    print("selected:", params, "seed:", best_trial["seed"])
+    print("final_test:", log["final_test"])
+
+
 def self_test():
     """用确定性 toy objective 验证 trial 枚举、失败记录与可重复性。"""
     trials = [
@@ -274,6 +597,9 @@ def main():
 
     if args.task == "all":
         ap.error("--task all is only supported with --dry-run")
+    if args.task == "logreg":
+        run_logreg_search(args)
+        return
     if args.task not in RUNNERS:
         ap.error(
             f"no runner registered for {args.task}; this C13 commit is the framework, "
@@ -290,8 +616,8 @@ def main():
     print("search done:", log_path, log["summary"])
 
 
-# 由 C14/C15 填充；当前故意保持为空，避免 C13 提前跑模型。
-RUNNERS = {}
+# C14 注册 logreg runner；C15 后续再注册 kmeans runner。
+RUNNERS = {"logreg": logreg_runner}
 
 
 if __name__ == "__main__":
