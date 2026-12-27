@@ -1,0 +1,66 @@
+{
+  "protocol": {
+    "name": "C27 LLM evidence support comparison",
+    "text_selection": "data/texts.csv 前 200 条；保持原始顺序",
+    "n_texts": 200,
+    "backend": "mock",
+    "model": "offline-mock",
+    "before_rule": "C01：normal 空证据，非 normal 固定 text[:12]",
+    "after_rule": "C23：标签触发词所在原文连续窗口 + evidence_status",
+    "classification_metric": "C11 固定四类 Macro-F1",
+    "support_definition": "预测为非 normal 且 evidence 包含该标签触发词；分母是 flagged（非 normal）条数，不是全部 200 条"
+  },
+  "classification": {
+    "accuracy": 0.825,
+    "macro_f1": 0.809132058229276,
+    "label_counts": {
+      "privacy": 19,
+      "abuse": 42,
+      "ad": 35,
+      "normal": 104
+    }
+  },
+  "flagged": {
+    "count": 96,
+    "coverage": 0.48,
+    "label_counts": {
+      "privacy": 19,
+      "abuse": 42,
+      "ad": 35
+    }
+  },
+  "evidence": {
+    "before": {
+      "flagged_count": 96,
+      "evidence_in_text_count": 96,
+      "evidence_in_text_rate": 0.48,
+      "trigger_support_count": 64,
+      "trigger_support_rate": 0.666667
+    },
+    "after": {
+      "flagged_count": 96,
+      "evidence_in_text_count": 96,
+      "evidence_in_text_rate": 0.48,
+      "trigger_support_count": 96,
+      "trigger_support_rate": 1.0,
+      "status_counts": {
+        "matched": 96,
+        "normal": 104
+      }
+    }
+  },
+  "quality": {
+    "before_metadata": "C01 没有 attempts/degraded 字段，无法回填历史计数",
+    "parse_failure_count": 0,
+    "degraded_count": 0,
+    "attempts_total": 200,
+    "retry_trials": 0,
+    "network_attempts_total": 0,
+    "mode_counts": {
+      "mock": 200
+    },
+    "fallback_reason_counts": {}
+  },
+  "essential_explanation": "96/200 是 flagged coverage（200 条中 96 条预测为非 normal）；它不代表 96 条证据都支持标签。C01 的 96/200 evidence_in_text 正是这 96 条 flagged 的覆盖量；在同一批 96 条 flagged 中，旧规则只有 64 条包含对应标签触发词，新窗口规则为 96 条，因此支持率从 64/96 提升到 96/96。",
+  "sec": 0.0
+}
