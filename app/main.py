@@ -58,13 +58,26 @@ def login(body: dict):
 
 @app.post("/api/publish")
 def publish(body: dict):
-    """发布内容: 先过审核, 通过后才进入推荐池。"""
+    """发布内容: 先过审核, 只有 normal 才进入推荐池。"""
+    uid = body.get("user_id")
+    if not isinstance(uid, str) or not uid.strip():
+        raise HTTPException(422, "user_id is required")
+    uid = uid.strip()
+    if uid not in {u["user_id"] for u in DATA["users"]}:
+        raise HTTPException(404, "user not found")
     text = (body.get("text") or "").strip()
     if len(text) < 4:
         raise HTTPException(400, "text too short")
     res = ENGINE["llm"].moderate(text)
     ENGINE["audit"].append({"text": text, **res})
-    return {"audit": res, "published": res["label"] == "normal"}
+    item = None
+    if res["label"] == "normal":
+        item = ENGINE["service"].add_published_item(
+            uid, text, body.get("title"), body.get("category")
+        )
+    return {"audit": res,
+            "published": res["label"] == "normal",
+            "item": item}
 
 
 @app.get("/api/recommend")
