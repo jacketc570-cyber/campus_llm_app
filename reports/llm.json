@@ -1,8 +1,12 @@
 {
   "backend": "mock",
-  "model": "Qwen2.5-7B-Instruct",
+  "model": "offline-mock",
   "accuracy": 0.825,
-  "macro_f1": 0.8091,
+  "macro_f1": 0.809132058229276,
+  "flagged_coverage": "96/200",
   "evidence_in_text": "96/200",
+  "evidence_trigger_support": "96/96",
+  "parse_failure_count": 0,
+  "degraded_count": 0,
   "sec": 0.0
 }
