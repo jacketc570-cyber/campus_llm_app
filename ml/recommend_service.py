@@ -3,6 +3,7 @@
 服务不依赖 FastAPI，便于单测；app/main.py 负责把 RecommendError 转换为
 HTTPException，并保持单用户的响应字段兼容。
 """
+import time
 
 
 class RecommendError(Exception):
@@ -29,6 +30,8 @@ class RecommendService:
         self.user_ids = {u["user_id"] for u in data["users"]}
         self.items_by_id = {it["item_id"]: it for it in data["items"]}
         self.cache = {}
+        self.published_items = []
+        self._next_published_id = 1
 
     @property
     def cache_size(self):
@@ -36,6 +39,25 @@ class RecommendService:
 
     def invalidate_cache(self):
         self.cache.clear()
+
+    def add_published_item(self, owner_id, text, title=None,
+                           category=None, created_ts=None):
+        """把审核通过的新内容放入本服务的内存池，并清空推荐缓存。"""
+        text = text.strip()
+        item = {
+            "item_id": f"p{self._next_published_id:04d}",
+            "owner_id": owner_id,
+            "title": (title or "").strip() or text[:20],
+            "category": (category or "").strip() or "校园动态",
+            "created_ts": int(
+                created_ts if created_ts is not None else time.time()
+            ),
+            "text": text,
+        }
+        self._next_published_id += 1
+        self.published_items.append(item)
+        self.invalidate_cache()
+        return item
 
     def _validate_request(self, user_id, k):
         if not isinstance(user_id, str) or not user_id:
@@ -59,7 +81,9 @@ class RecommendService:
         i = int(user_id[1:]) - 1
         scores = self.model.score(self.R)
         candidates = [
-            j for j in scores[i].argsort()[::-1] if self.R[i, j] == 0
+            j for j in scores[i].argsort()[::-1]
+            if self.R[i, j] == 0
+            and self.items_by_id[f"i{j + 1:04d}"]["owner_id"] != user_id
         ][:k]
         out = []
         for j in candidates:
@@ -71,6 +95,25 @@ class RecommendService:
                 "category": item["category"],
                 "score": round(float(scores[i, j]), 4),
                 "reason": self.llm.explain(user_id, item["title"], reason),
+                "exploration": False,
+            })
+        explore = next(
+            (
+                item for item in reversed(self.published_items)
+                if item["owner_id"] != user_id
+            ),
+            None,
+        )
+        if explore is not None:
+            if len(out) == k:
+                out.pop()
+            out.append({
+                "item_id": explore["item_id"],
+                "title": explore["title"],
+                "category": explore["category"],
+                "score": 0.0,
+                "reason": "新发布内容，探索推荐",
+                "exploration": True,
             })
         self.cache[cache_key] = out
         return out
