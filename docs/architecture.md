@@ -145,7 +145,8 @@ GET /api/recommend
 
 - `reason` 的输入在 `app/main.py:84` 是固定模板 `与你关注方向相近的《{category}》内容`；
 - `LLMClient.explain` 再把这个理由改写成一句不超过 40 字的中文；mock 后端返回类似“因为你关注...，所以为你推荐。”；
-- 真实后端失败时，`LLMClient.chat` 会回退到 `_mock`（`ml/llm_client.py:67-72`），因此在线请求通常不会因后端异常直接抛出；
+- 真实后端网络超时/异常时，`LLMClient.chat` 最多重试 `max_network_attempts` 次，耗尽后回退 `_mock` 并在审核元信息中标记
+  `degraded`、`mode` 和 `network_attempts`；未知 backend 明确落到离线 mock，不会误连 local；
 - 当前每次请求最多 `k` 条解释调用，且结果按 `user_id:k` 缓存；缓存没有 TTL，也不会在发布/审核后失效。
 
 ## 4. 接口表
@@ -236,7 +237,10 @@ FastAPI 默认还会暴露 `/docs`、`/openapi.json` 等框架接口；它们不
 - `audit`：`LLMClient.moderate` 的返回对象，业务上包含：
   - `label`：`normal` / `ad` / `abuse` / `privacy`；
   - `confidence`：数值（mock 固定为 `0.62`；真实后端解析 JSON）；
-  - `evidence`：字符串；当前由 `extract_evidence` 覆盖（normal 为空字符串，其他标签当前返回原文前 12 个字符，见第 7 节）；
+  - `evidence`：字符串；C23 起由标签触发词抽取的原文连续窗口覆盖（normal 为空字符串）；
+  - `evidence_status`：`normal` / `matched` / `no_match`；
+  - `attempts`、`parse_error`：JSON 尝试次数和最后一次解析/schema 错误（C24）；
+  - `mode`、`network_attempts`、`degraded`、`fallback_reason`：离线/在线模式、网络尝试次数和降级标记（C25）；
 - `published`：布尔值，仅当 `audit["label"] == "normal"` 时为 `true`；当前只是响应字段，不会把内容写入 items/R；
 - 当前没有对 `text` 长度上限、空 HTML 或审核异常做额外校验。
 
@@ -302,7 +306,7 @@ FastAPI 默认还会暴露 `/docs`、`/openapi.json` 等框架接口；它们不
   "items": 60,
   "interactions": 5290,
   "llm_backend": "mock",
-  "llm_model": "Qwen2.5-7B-Instruct",
+  "llm_model": "offline-mock",
   "warm_sec": 0.01,
   "cache_size": 0
 }
@@ -312,7 +316,7 @@ FastAPI 默认还会暴露 `/docs`、`/openapi.json` 等框架接口；它们不
 - `llm_backend`、`llm_model`：`LLMClient` 的当前属性和模型；
 - `warm_sec`：`@app.on_event("startup")` 中预热 ItemKNN 的耗时（秒）；正常情况下在服务可访问前已设置；
 - `cache_size`：当前 `ENGINE["cache"]` 的键数量；
-- 注意：由于 `ml/llm_client.py` 缺少 `mock` 的 profile，默认 mock 下 `llm_model` 会落到 local 配置的 `Qwen2.5-7B-Instruct`，这属于已知待修项。
+- 默认 mock 现在有独立 profile，`llm_model` 显示 `offline-mock`；真实后端仍按 `PROFILES`/环境变量配置。
 
 ## 6. 数据与模型关系
 
@@ -359,9 +363,9 @@ FastAPI 默认还会暴露 `/docs`、`/openapi.json` 等框架接口；它们不
 | 编号 | 位置 | 当前行为 | 影响 | 计划修复提交 |
 |---|---|---|---|---|
 | 1 | `app/main.py:78-79` | 注释要求过滤已交互内容，实际条件为 `R[i, j] > 0`，选中的是已交互内容 | 推荐可能重复推荐用户已看过的内容，且实际返回可能少于 k 条 | 后续接口/推荐任务（待确认） |
-| 2 | `ml/recommend.py:93-96` | 目标函数写有 `+ alpha * Σ W_ij ||P_i-P_j||^2`，更新却对 `diff = Σ W_ij(P_i-P_j)` 使用 `P_i += lr*alpha*diff` | 社交正则的更新方向与梯度下降要求相反，SocialMF 的社交约束效果需要核对 | 后续推荐算法任务（待确认） |
-| 3 | `ml/llm_client.py:40-48, 89-102` | `extract_evidence` 非 normal 时直接返回 `text[:12]`；`moderate` 解析 JSON 失败只回退为 normal/0.0/空证据，没有重试 | 证据不一定命中关键词；模型输出异常时静默降级，审核结果可能不可靠 | 后续 LLM 任务（待确认） |
-| 4 | `ml/llm_client.py:20-26, 54-56` | `PROFILES` 中没有 `mock`；默认 mock 时 model 落到 `local` 的 `Qwen2.5-7B-Instruct` | `/api/stats` 和报告中的 `llm_model` 会把离线 mock 误报成 Qwen 模型 | 后续 LLM 配置任务（待确认） |
+| 2 | `ml/recommend.py:93-96`（C01 行号） | SocialMF 社交项最初使用 `P_i += lr*alpha*diff`，方向错误；C19 已改为下降方向并增加小图目标测试 | 已修复，SocialMF 的社交项可随更新下降 | 已修复：C19 |
+| 3 | `ml/llm_client.py:40-48, 89-102`（C01 行号） | 最初证据固定 `text[:12]`、JSON 解析失败静默回退；C23/C24 已改为触发词窗口与 schema 校验重试 | 已修复；证据保持原文子串，解析失败带 attempts/parse_error/degraded | 已修复：C23、C24 |
+| 4 | `ml/llm_client.py:20-26, 54-56`（C01 行号） | 最初 `PROFILES` 缺 `mock`，离线 mock 显示 Qwen 名；C25 已补 `mock` profile 并显式标识未知 backend | 默认 model 显示 `offline-mock`，未知 backend 不误连 local | 已修复：C25 |
 | 5 | `app/main.py:33, 73-75, 88` | 推荐缓存是无 TTL 的内存字典；发布/审核后不清空；键只有 `user_id:k` | 新内容或状态变化后仍返回旧推荐；缓存会随用户/ k 增多持续增长 | 后续缓存/性能任务（待确认） |
 | 6 | `app/main.py:57-65` | 发布只返回 `published` 并写内存审核记录，不把内容加入 `items` 或 R | “发布内容（先审核，再进推荐池）”目前没有真正进入推荐池 | 后续发布/推荐链路任务（待确认） |
 
@@ -370,8 +374,9 @@ FastAPI 默认还会暴露 `/docs`、`/openapi.json` 等框架接口；它们不
 - **前端形态**：任务书多处使用“四个页面”的表述，但当前 `app/static/index.html` 是单页四个 `<section>`（身份/发布/推荐流/审核记录），没有四个独立路由；本文按当前代码记录为“单页四个功能区”。
 - **context 字段语义**：`data/context.csv` 原字段名 `is_weekend` 实际按 `int(hour >= 18)` 生成，表示“晚间”而不是“周末”；C07 已将其统一改名为 `is_evening`，并重新生成 `context.csv`。当前训练/服务未使用该字段。
 - **文本特征注释**：`ml/data.py:42-51` 的 `build_text_matrix` 注释写“词袋 + 二元特征”，实现是字符级 unigram 计数；后续特征说明或实现需统一口径。
-- **LLM 后端选择**：当前 `PROFILES` 有 dashscope/deepseek/zhipu/local/ollama，mock 走 `_mock`；真实后端异常会回退 mock，没有把异常暴露给调用方。
-- **LLM 证据抽取**：`EVIDENCE_PAT` 常量存在（`ml/llm_client.py:28`），但当前 `extract_evidence` 没有使用它；属于待修项 3 的一部分。
+- **LLM 后端选择**：`PROFILES` 包含 mock/dashscope/deepseek/zhipu/local/ollama；真实后端网络异常重试耗尽后回退 mock，返回
+  `degraded`/`mode`/`network_attempts`/`fallback_reason` 等可审计元信息。
+- **LLM 证据抽取**：C23 已移除未使用的 `EVIDENCE_PAT`，改由 `TRIGGER_WORDS` 和 `extract_evidence_with_status` 生成原文窗口。
 
 ## 8. 边界与非目标
 

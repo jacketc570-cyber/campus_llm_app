@@ -18,6 +18,7 @@ import urllib.error
 import urllib.request
 
 PROFILES = {
+    "mock": ("mock://offline", "offline-mock"),
     "dashscope": ("https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen2.5-7b-instruct"),
     "deepseek": ("https://api.deepseek.com/v1", "deepseek-chat"),
     "zhipu": ("https://open.bigmodel.cn/api/paas/v4", "glm-4-9b-chat"),
@@ -134,30 +135,64 @@ def extract_evidence_with_status(text, label):
 
 class LLMClient:
     def __init__(self, backend=None, base_url=None, model=None, api_key=None,
-                 max_attempts=3):
+                 max_attempts=3, max_network_attempts=3):
         if int(max_attempts) < 1:
             raise ValueError("max_attempts must be >= 1")
-        self.backend = (backend or os.getenv("LLM_BACKEND", "mock")).lower()
-        default_url, default_model = PROFILES.get(self.backend, PROFILES["mock"] if "mock" in PROFILES else PROFILES["local"])
+        if int(max_network_attempts) < 1:
+            raise ValueError("max_network_attempts must be >= 1")
+        requested = (backend or os.getenv("LLM_BACKEND", "mock")).lower()
+        self.requested_backend = requested
+        self.backend_fallback = None
+        if requested in PROFILES:
+            self.backend = requested
+        else:
+            # 未知 backend 不能落到 local；明确降级到离线 mock 并保留原因。
+            self.backend = "mock"
+            self.backend_fallback = f"unknown_backend:{requested}"
+        default_url, default_model = PROFILES[self.backend]
         self.base_url = (base_url or os.getenv("LLM_BASE_URL") or default_url).rstrip("/")
-        self.model = model or os.getenv("LLM_MODEL") or default_model
+        if self.backend == "mock":
+            self.model = model or "offline-mock"
+        else:
+            self.model = model or os.getenv("LLM_MODEL") or default_model
         self.api_key = api_key or os.getenv("LLM_API_KEY", "EMPTY")
         self.max_attempts = int(max_attempts)
+        self.max_network_attempts = int(max_network_attempts)
         self.calls = 0
+        self._last_chat_mode = "mock" if self.backend == "mock" else "online"
+        self._last_network_attempts = 0
+        self._last_transport_degraded = bool(self.backend_fallback)
+        self._last_transport_error = self.backend_fallback
 
     # ---------- 低层 ----------
     def chat(self, messages, temperature=0.2, max_tokens=512):
         self.calls += 1
+        self._last_network_attempts = 0
         if self.backend == "mock":
+            self._last_chat_mode = "mock"
+            self._last_transport_degraded = bool(self.backend_fallback)
+            self._last_transport_error = self.backend_fallback
             return self._mock(messages)
         payload = {"model": self.model, "messages": messages,
                    "temperature": temperature, "max_tokens": max_tokens}
-        try:
-            data = _post_json(f"{self.base_url}/chat/completions", payload, self.api_key)
-            return data["choices"][0]["message"]["content"]
-        except (urllib.error.URLError, TimeoutError, KeyError, ValueError):
-            # 线上模型不可用时自动降级, 保证课堂演示不中断
-            return self._mock(messages)
+        last_exc = None
+        for attempt in range(1, self.max_network_attempts + 1):
+            self._last_network_attempts = attempt
+            try:
+                data = _post_json(
+                    f"{self.base_url}/chat/completions", payload, self.api_key
+                )
+                self._last_chat_mode = "online"
+                self._last_transport_degraded = False
+                self._last_transport_error = None
+                return data["choices"][0]["message"]["content"]
+            except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as exc:
+                last_exc = exc
+        # 线上模型重试耗尽后自动降级，保证课堂演示不中断；该次调用会被标记为 degraded。
+        self._last_chat_mode = "mock"
+        self._last_transport_degraded = True
+        self._last_transport_error = f"network_error:{type(last_exc).__name__}"
+        return self._mock(messages)
 
     def _mock(self, messages):
         """离线替身: 用规则模拟结构化输出, 便于无 GPU 环境跑通。"""
@@ -192,6 +227,10 @@ class LLMClient:
         attempts = 0
         last_error = None
         repair = ""
+        network_attempts = 0
+        transport_degraded = False
+        last_mode = "mock" if self.backend == "mock" else "online"
+        fallback_reason = self.backend_fallback
 
         while attempts < self.max_attempts:
             current_system = system if not repair else f"{system}\n{repair}"
@@ -203,6 +242,11 @@ class LLMClient:
             attempts += 1
             try:
                 raw = self.chat(messages)
+                network_attempts += self._last_network_attempts
+                last_mode = self._last_chat_mode
+                if self._last_transport_degraded:
+                    transport_degraded = True
+                    fallback_reason = self._last_transport_error or fallback_reason
                 obj = _parse_json_object(raw)
                 error = _validate_object(obj)
                 if error is not None:
@@ -222,7 +266,10 @@ class LLMClient:
                 "evidence_status": status,
                 "attempts": attempts,
                 "parse_error": last_error,
-                "degraded": False,
+                "degraded": bool(transport_degraded),
+                "mode": last_mode,
+                "network_attempts": network_attempts,
+                "fallback_reason": fallback_reason,
             }
 
         return {
@@ -233,6 +280,9 @@ class LLMClient:
             "attempts": attempts,
             "parse_error": last_error,
             "degraded": True,
+            "mode": last_mode,
+            "network_attempts": network_attempts,
+            "fallback_reason": fallback_reason if transport_degraded else "json_parse_failed",
         }
 
     def explain(self, user_id, item_title, reason):
