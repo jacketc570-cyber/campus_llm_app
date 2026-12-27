@@ -42,6 +42,54 @@ def _post_json(url, payload, api_key, timeout=30):
         return json.loads(r.read().decode("utf-8"))
 
 
+ALLOWED_LABELS = {"normal", "ad", "abuse", "privacy"}
+REPAIR_PROMPT = (
+    "上一次输出不符合 JSON/schema 要求。请只返回 JSON 对象，不要 Markdown 代码块，"
+    "字段严格为 label、confidence、evidence；label 只能是 "
+    "normal/ad/abuse/privacy，confidence 必须是 0 到 1 的数字，evidence 必须是字符串。"
+)
+
+
+def _parse_json_object(raw):
+    """去掉 Markdown 围栏后，从第一个 { 到最后一个 } 解析 JSON 对象。
+
+    解析失败或不是对象时抛 ValueError，由 moderate 记录并重试。
+    """
+    if not isinstance(raw, str):
+        raise ValueError("model response is not a string")
+    text = raw.strip()
+    text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s*```$", "", text)
+    start = text.find("{")
+    end = text.rfind("}")
+    if start < 0 or end < start:
+        raise ValueError("no JSON object found in model response")
+    candidate = text[start:end + 1]
+    try:
+        obj = json.loads(candidate)
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise ValueError(f"invalid JSON: {exc}") from exc
+    return obj
+
+
+def _validate_object(obj):
+    """校验审核结果 schema；合法返回 None，不合法返回可记录的 error。"""
+    if not isinstance(obj, dict):
+        return "response JSON must be an object"
+    label = obj.get("label")
+    if not isinstance(label, str) or label not in ALLOWED_LABELS:
+        return "label must be one of normal/ad/abuse/privacy"
+    confidence = obj.get("confidence")
+    if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+        return "confidence must be an int or float (bool is not allowed)"
+    if not 0 <= confidence <= 1:
+        return "confidence must be between 0 and 1"
+    evidence = obj.get("evidence")
+    if not isinstance(evidence, str):
+        return "evidence must be a string"
+    return None
+
+
 def extract_evidence(text, label):
     """从原文中抽取出触发该标签的证据片段。
 
@@ -85,12 +133,16 @@ def extract_evidence_with_status(text, label):
 
 
 class LLMClient:
-    def __init__(self, backend=None, base_url=None, model=None, api_key=None):
+    def __init__(self, backend=None, base_url=None, model=None, api_key=None,
+                 max_attempts=3):
+        if int(max_attempts) < 1:
+            raise ValueError("max_attempts must be >= 1")
         self.backend = (backend or os.getenv("LLM_BACKEND", "mock")).lower()
         default_url, default_model = PROFILES.get(self.backend, PROFILES["mock"] if "mock" in PROFILES else PROFILES["local"])
         self.base_url = (base_url or os.getenv("LLM_BASE_URL") or default_url).rstrip("/")
         self.model = model or os.getenv("LLM_MODEL") or default_model
         self.api_key = api_key or os.getenv("LLM_API_KEY", "EMPTY")
+        self.max_attempts = int(max_attempts)
         self.calls = 0
 
     # ---------- 低层 ----------
@@ -127,23 +179,61 @@ class LLMClient:
 
     # ---------- 业务方法 ----------
     def moderate(self, text):
-        """输出严格 JSON: label / confidence / evidence。"""
-        raw = self.chat([
-            {"role": "system", "content": "你是校园社群内容审核员, 只输出 JSON, "
-                                          "字段为 label(normal/ad/abuse/privacy), "
-                                          "confidence(0-1), evidence(原文片段)。"},
-            {"role": "user", "content": text},
-        ])
-        try:
-            obj = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
-        except (ValueError, json.JSONDecodeError):
-            obj = {"label": "normal", "confidence": 0.0, "evidence": ""}
-        evidence, status = extract_evidence_with_status(
-            text, obj.get("label", "normal")
+        """输出严格 JSON 审核结果；解析失败时按 max_attempts 重试。
+
+        成功结果包含 C23 的 evidence_status，以及 attempts/parse_error/degraded；
+        重试耗尽后返回带 degraded=True 的 normal fallback，不静默吞错。
+        """
+        system = (
+            "你是校园社群内容审核员, 只输出 JSON, "
+            "字段为 label(normal/ad/abuse/privacy), "
+            "confidence(0-1), evidence(原文片段)。"
         )
-        obj["evidence"] = evidence
-        obj["evidence_status"] = status
-        return obj
+        attempts = 0
+        last_error = None
+        repair = ""
+
+        while attempts < self.max_attempts:
+            current_system = system if not repair else f"{system}\n{repair}"
+            messages = [
+                {"role": "system", "content": current_system},
+                # 原始用户文本始终作为审核上下文，不被修复提示替换。
+                {"role": "user", "content": text},
+            ]
+            attempts += 1
+            try:
+                raw = self.chat(messages)
+                obj = _parse_json_object(raw)
+                error = _validate_object(obj)
+                if error is not None:
+                    raise ValueError(error)
+            except Exception as exc:
+                last_error = str(exc) or exc.__class__.__name__
+                if attempts < self.max_attempts:
+                    repair = f"{REPAIR_PROMPT} 最近错误：{last_error}"
+                continue
+
+            label = obj["label"]
+            evidence, status = extract_evidence_with_status(text, label)
+            return {
+                "label": label,
+                "confidence": obj["confidence"],
+                "evidence": evidence,
+                "evidence_status": status,
+                "attempts": attempts,
+                "parse_error": last_error,
+                "degraded": False,
+            }
+
+        return {
+            "label": "normal",
+            "confidence": 0.0,
+            "evidence": "",
+            "evidence_status": "normal",
+            "attempts": attempts,
+            "parse_error": last_error,
+            "degraded": True,
+        }
 
     def explain(self, user_id, item_title, reason):
         """把推荐依据改写成一句面向用户的解释。"""
