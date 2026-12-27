@@ -70,13 +70,15 @@ def recommend(user_id: str, k: int = 10):
     """给指定用户返回 Top-K 推荐, 并附可核验的理由。"""
     if user_id not in {u["user_id"] for u in DATA["users"]}:
         raise HTTPException(404, "user not found")
+    if not 1 <= k <= 50:
+        raise HTTPException(422, "k must be between 1 and 50")
     ck = f"{user_id}:{k}"
     if ck in ENGINE["cache"]:
         return JSONResponse(ENGINE["cache"][ck])
     i = int(user_id[1:]) - 1
     S = ENGINE["rec"].score(R)
     # 过滤掉该用户已经交互过的内容, 只保留未读候选
-    cand = [j for j in np.argsort(S[i])[::-1] if R[i, j] > 0][:k]
+    cand = [j for j in np.argsort(S[i])[::-1] if R[i, j] == 0][:k]
     items = {it["item_id"]: it for it in DATA["items"]}
     out = []
     for j in cand:
