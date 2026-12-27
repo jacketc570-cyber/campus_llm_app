@@ -1,0 +1,311 @@
+{
+  "protocol": {
+    "name": "C21 recommendation comparison",
+    "source": "C11 evaluation.py + C18 before + C20 ColdStartSocialMF",
+    "outer_split": {
+      "function": "ml.train._leave_out",
+      "ratio": 0.2,
+      "seed": 42,
+      "n_train_interactions": 4320,
+      "n_test_interactions": 970,
+      "n_users": 320,
+      "n_items": 60
+    },
+    "inner_validation": {
+      "function": "ml.train._leave_out",
+      "ratio": 0.2,
+      "seed": 43,
+      "fit_interactions": 3539,
+      "val_interactions": 781,
+      "test_used_for_selection": false,
+      "candidates": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ]
+    },
+    "model": {
+      "k": 16,
+      "epochs": 40,
+      "lr": 0.01,
+      "lam": 0.05,
+      "alpha": 0.6,
+      "seed": 42,
+      "cold_min": 3,
+      "itemknn_topk": 30
+    },
+    "recommendation_k": 10,
+    "cold_definition": "Rtr 中训练交互数 < 3；raw 含全部冷用户，scorable 只含 Rte 交互 > 0 的用户",
+    "coverage_definitions": {
+      "item_coverage_at_10": "top-10 推荐物品并集 / 全部 60 个物品",
+      "user_hit_rate_at_10": "top-10 至少命中一条测试交互的用户 / 全部 320 用户"
+    },
+    "test_policy": "内层 Rfit/Rval 选 beta；选定后在 Rtr 重拟合，Rte 只评估一次。"
+  },
+  "validation": {
+    "selected_cold_weight": 0.0,
+    "selection_sec": 5.8853,
+    "rows": [
+      {
+        "cold_weight": 0.0,
+        "metrics": {
+          "k": 10,
+          "p_at_k": 0.11906249821186066,
+          "r_at_k": 0.487836092710495,
+          "cold_raw_p_at_k": 0.02631578966975212,
+          "cold_raw_users": 38,
+          "cold_scorable_p_at_k": 0.0357142873108387,
+          "cold_scorable_users": 28,
+          "cold_unscorable_user_ids": [
+            "u0261",
+            "u0277",
+            "u0286",
+            "u0287",
+            "u0298",
+            "u0307",
+            "u0309",
+            "u0310",
+            "u0312",
+            "u0320"
+          ]
+        }
+      },
+      {
+        "cold_weight": 0.25,
+        "metrics": {
+          "k": 10,
+          "p_at_k": 0.11906249821186066,
+          "r_at_k": 0.487836092710495,
+          "cold_raw_p_at_k": 0.02631578966975212,
+          "cold_raw_users": 38,
+          "cold_scorable_p_at_k": 0.0357142873108387,
+          "cold_scorable_users": 28,
+          "cold_unscorable_user_ids": [
+            "u0261",
+            "u0277",
+            "u0286",
+            "u0287",
+            "u0298",
+            "u0307",
+            "u0309",
+            "u0310",
+            "u0312",
+            "u0320"
+          ]
+        }
+      },
+      {
+        "cold_weight": 0.5,
+        "metrics": {
+          "k": 10,
+          "p_at_k": 0.11874999850988388,
+          "r_at_k": 0.48655569553375244,
+          "cold_raw_p_at_k": 0.02368421107530594,
+          "cold_raw_users": 38,
+          "cold_scorable_p_at_k": 0.03214285895228386,
+          "cold_scorable_users": 28,
+          "cold_unscorable_user_ids": [
+            "u0261",
+            "u0277",
+            "u0286",
+            "u0287",
+            "u0298",
+            "u0307",
+            "u0309",
+            "u0310",
+            "u0312",
+            "u0320"
+          ]
+        }
+      },
+      {
+        "cold_weight": 0.75,
+        "metrics": {
+          "k": 10,
+          "p_at_k": 0.11874999850988388,
+          "r_at_k": 0.48655569553375244,
+          "cold_raw_p_at_k": 0.02368421107530594,
+          "cold_raw_users": 38,
+          "cold_scorable_p_at_k": 0.03214285895228386,
+          "cold_scorable_users": 28,
+          "cold_unscorable_user_ids": [
+            "u0261",
+            "u0277",
+            "u0286",
+            "u0287",
+            "u0298",
+            "u0307",
+            "u0309",
+            "u0310",
+            "u0312",
+            "u0320"
+          ]
+        }
+      },
+      {
+        "cold_weight": 1.0,
+        "metrics": {
+          "k": 10,
+          "p_at_k": 0.11812499910593033,
+          "r_at_k": 0.48399487137794495,
+          "cold_raw_p_at_k": 0.018421052023768425,
+          "cold_raw_users": 38,
+          "cold_scorable_p_at_k": 0.02500000037252903,
+          "cold_scorable_users": 28,
+          "cold_unscorable_user_ids": [
+            "u0261",
+            "u0277",
+            "u0286",
+            "u0287",
+            "u0298",
+            "u0307",
+            "u0309",
+            "u0310",
+            "u0312",
+            "u0320"
+          ]
+        }
+      }
+    ]
+  },
+  "results": {
+    "popularity": {
+      "p_at_10": 0.12781250476837158,
+      "r_at_10": 0.4216494858264923,
+      "cold_raw_p_at_10": 0.029999999329447746,
+      "cold_raw_users": 20,
+      "cold_scorable_p_at_10": 0.03529411926865578,
+      "cold_scorable_users": 17,
+      "unscorable_user_ids": [
+        "u0286",
+        "u0307",
+        "u0320"
+      ],
+      "item_coverage_at_10": 0.8666666666666667,
+      "user_hit_rate_at_10": 0.521875,
+      "sec": 4.3e-05
+    },
+    "itemknn": {
+      "p_at_10": 0.21531249582767487,
+      "r_at_10": 0.7103092670440674,
+      "cold_raw_p_at_10": 0.04500000178813934,
+      "cold_raw_users": 20,
+      "cold_scorable_p_at_10": 0.052941177040338516,
+      "cold_scorable_users": 17,
+      "unscorable_user_ids": [
+        "u0286",
+        "u0307",
+        "u0320"
+      ],
+      "item_coverage_at_10": 1.0,
+      "user_hit_rate_at_10": 0.7375,
+      "sec": 0.000385
+    },
+    "mf": {
+      "p_at_10": 0.17812499403953552,
+      "r_at_10": 0.5876288414001465,
+      "cold_raw_p_at_10": 0.019999999552965164,
+      "cold_raw_users": 20,
+      "cold_scorable_p_at_10": 0.0235294122248888,
+      "cold_scorable_users": 17,
+      "unscorable_user_ids": [
+        "u0286",
+        "u0307",
+        "u0320"
+      ],
+      "item_coverage_at_10": 1.0,
+      "user_hit_rate_at_10": 0.6125,
+      "sec": 1.13334
+    },
+    "socialmf": {
+      "p_at_10": 0.19499999284744263,
+      "r_at_10": 0.6432989835739136,
+      "cold_raw_p_at_10": 0.029999999329447746,
+      "cold_raw_users": 20,
+      "cold_scorable_p_at_10": 0.03529411926865578,
+      "cold_scorable_users": 17,
+      "unscorable_user_ids": [
+        "u0286",
+        "u0307",
+        "u0320"
+      ],
+      "item_coverage_at_10": 1.0,
+      "user_hit_rate_at_10": 0.675,
+      "sec": 1.353991
+    },
+    "socialmf_cold": {
+      "p_at_10": 0.19593749940395355,
+      "r_at_10": 0.646391749382019,
+      "cold_raw_p_at_10": 0.04500000178813934,
+      "cold_raw_users": 20,
+      "cold_scorable_p_at_10": 0.052941177040338516,
+      "cold_scorable_users": 17,
+      "unscorable_user_ids": [
+        "u0286",
+        "u0307",
+        "u0320"
+      ],
+      "item_coverage_at_10": 1.0,
+      "user_hit_rate_at_10": 0.684375,
+      "sec": 1.416157
+    }
+  },
+  "deltas": {
+    "socialmf_cold_vs_socialmf": {
+      "p_at_10": 0.000938,
+      "r_at_10": 0.003093,
+      "cold_raw_p_at_10": 0.015,
+      "cold_scorable_p_at_10": 0.017647,
+      "item_coverage_at_10": 0.0,
+      "user_hit_rate_at_10": 0.009375,
+      "sec": 0.062166
+    },
+    "socialmf_cold_vs_itemknn": {
+      "p_at_10": -0.019375,
+      "r_at_10": -0.063918,
+      "cold_raw_p_at_10": 0.0,
+      "cold_scorable_p_at_10": 0.0,
+      "item_coverage_at_10": 0.0,
+      "user_hit_rate_at_10": -0.053125,
+      "sec": 1.415772
+    },
+    "socialmf_fixed_vs_before_overall_p_at_10": 0.052812,
+    "socialmf_fixed_vs_before_cold_scorable_p_at_10": 0.023529
+  },
+  "before_reference": {
+    "source": "reports/coldstart_before.json",
+    "code_state": "C17 baseline，SocialMF 尚未修复方向（C19 之前）",
+    "overall": {
+      "p_at_k": 0.14218750596046448,
+      "r_at_k": 0.469072163105011,
+      "k": 10,
+      "n_users": 320
+    },
+    "cold": {
+      "raw_users": 20,
+      "raw_p_at_k": 0.009999999776482582,
+      "scorable_users": 17,
+      "scorable_p_at_k": 0.0117647061124444,
+      "unscorable_user_ids": [
+        "u0286",
+        "u0307",
+        "u0320"
+      ]
+    }
+  },
+  "deployment": {
+    "decision": "不建议替换 ItemKNN 作为主推荐；若系统已采用 SocialMF，可把冷启动回退作为局部补丁上线。",
+    "recommended_as_global_replacement": false,
+    "recommended_as_socialmf_cold_patch": true,
+    "social_neighbor_branch_selected": false,
+    "selected_cold_weight": 0.0,
+    "reasons": [
+      "selected cold_weight=0.0（验证集选参）。",
+      "验证集的 cold_weight=0 与 0.25 同分，按规则取更小的 0；因此社交邻居混合权重在验证集没有带来增益，最终收益来自 ItemKNN/Popularity 回退。",
+      "冷启动 scorable P@10：SocialMF=0.035294，Hybrid=0.052941；raw P@10 0.030000→0.045000。",
+      "整体 P@10：ItemKNN=0.215312，Hybrid=0.195937；Hybrid 的冷启动与 ItemKNN 相同，但整体并未超过 ItemKNN。"
+    ]
+  }
+}
