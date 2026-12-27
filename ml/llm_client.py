@@ -25,7 +25,12 @@ PROFILES = {
     "ollama": ("http://127.0.0.1:11434/v1", "qwen2.5:7b"),
 }
 
-EVIDENCE_PAT = re.compile(r"[\u4e00-\u9fa5]{2,8}(?:资料|答案|微信|论文|宿舍|身份证|手机号|住址)")
+TRIGGER_WORDS = {
+    "ad": ("微信", "代写", "刷单", "返利", "代理"),
+    "abuse": ("脑子", "笑死", "滚", "丢人", "配"),
+    "privacy": ("身份证", "手机号", "住址", "钥匙"),
+}
+EVIDENCE_PAD = 6
 
 
 def _post_json(url, payload, api_key, timeout=30):
@@ -44,8 +49,39 @@ def extract_evidence(text, label):
     """
     if label == "normal":
         return ""
-    # 抽证据: 命中关键词所在的连续片段
-    return text[:12]
+    return extract_evidence_with_status(text, label)[0]
+
+
+def _first_trigger(text, label):
+    """返回该标签第一个触发词的 (start, end)；没有命中返回 None。"""
+    triggers = TRIGGER_WORDS.get(label, ())
+    best = None
+    for word in triggers:
+        pos = text.find(word)
+        if pos >= 0 and (best is None or pos < best[0]):
+            best = (pos, pos + len(word))
+    return best
+
+
+def extract_evidence_with_status(text, label):
+    """返回 (evidence, status)。
+
+    status:
+      normal  - normal 标签，空证据；
+      matched - 包含首次触发词的原文连续窗口；
+      no_match- 非 normal 但找不到触发词，安全返回空证据并标记。
+    """
+    if label == "normal":
+        return "", "normal"
+    if label not in TRIGGER_WORDS:
+        return "", "no_match"
+    hit = _first_trigger(text, label)
+    if hit is None:
+        return "", "no_match"
+    start, end = hit
+    left = max(0, start - EVIDENCE_PAD)
+    right = min(len(text), end + EVIDENCE_PAD)
+    return text[left:right], "matched"
 
 
 class LLMClient:
@@ -78,12 +114,16 @@ class LLMClient:
         if "解释生成器" in system:
             m = re.search(r"依据: (.+)$", text)
             return f"因为你关注{m.group(1) if m else '相关内容'}，所以为你推荐。"
-        label = "ad" if re.search(r"微信|代写|刷单|返利|代理", text) else \
-                "abuse" if re.search(r"脑子|笑死|滚|丢人|配", text) else \
-                "privacy" if re.search(r"身份证|手机号|住址|钥匙", text) else "normal"
+        label = next(
+            (
+                candidate for candidate in ("ad", "abuse", "privacy")
+                if any(word in text for word in TRIGGER_WORDS[candidate])
+            ),
+            "normal",
+        )
+        evidence = extract_evidence(text, label)
         return json.dumps({"label": label, "confidence": 0.62,
-                           "evidence": EVIDENCE_PAT.search(text).group(0)
-                           if EVIDENCE_PAT.search(text) else text[:8]})
+                           "evidence": evidence})
 
     # ---------- 业务方法 ----------
     def moderate(self, text):
@@ -98,7 +138,11 @@ class LLMClient:
             obj = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
         except (ValueError, json.JSONDecodeError):
             obj = {"label": "normal", "confidence": 0.0, "evidence": ""}
-        obj["evidence"] = extract_evidence(text, obj.get("label", "normal"))
+        evidence, status = extract_evidence_with_status(
+            text, obj.get("label", "normal")
+        )
+        obj["evidence"] = evidence
+        obj["evidence_status"] = status
         return obj
 
     def explain(self, user_id, item_title, reason):
