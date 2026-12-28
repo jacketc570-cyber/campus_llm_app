@@ -5,83 +5,404 @@
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>校园社群推荐与审核平台</title>
 <style>
-:root{--bg:#0f1216;--card:#171b21;--line:#262c35;--fg:#e6e9ef;--dim:#9aa4b2;--acc:#4c8dff;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a}
+:root{color-scheme:dark;--bg:#0f1216;--card:#171b21;--line:#262c35;--fg:#e6e9ef;--dim:#9aa4b2;--acc:#4c8dff;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a;--skip:#9ec5ff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-header h1{font-size:17px;margin:0;font-weight:600}
-.badge{font-size:12px;color:var(--dim);border:1px solid var(--line);padding:2px 8px;border-radius:999px}
-main{max-width:1080px;margin:0 auto;padding:22px;display:grid;gap:18px}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-width:0}
+.skip-link{position:fixed;left:12px;top:12px;z-index:10;transform:translateY(-250%);background:var(--acc);color:#fff;padding:9px 14px;border-radius:8px;text-decoration:none}
+.skip-link:focus{transform:none}
+header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:600;overflow-wrap:anywhere}
+.badge{font-size:12px;color:var(--dim);border:1px solid var(--line);padding:2px 8px;border-radius:999px;overflow-wrap:anywhere}
+main{max-width:1080px;margin:0 auto;padding:22px;display:grid;gap:18px;min-width:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
 section h2{font-size:14px;margin:0 0 12px;color:var(--dim);font-weight:600;letter-spacing:.04em}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-input,select{background:#0f1216;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:9px 11px;font-size:14px;flex:1;min-width:180px}
-button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer}
-button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#12161b}
-.card .t{font-weight:600;margin-bottom:4px}
-.card .m{font-size:12px;color:var(--dim)}
-.card .r{font-size:13px;margin-top:8px;color:#cfd6e2;border-left:2px solid var(--acc);padding-left:8px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
-th{color:var(--dim);font-weight:600}
-.tag{font-size:12px;padding:1px 7px;border-radius:6px;border:1px solid}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row > *{min-width:0}
+.row > .muted{max-width:100%;overflow-wrap:anywhere}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 240px;min-width:0}
+.field.compact{flex:0 1 130px}
+label{font-size:13px;color:var(--dim)}
+input,select,button{font:inherit}
+input,select{width:100%;min-width:0;background:#0f1216;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:9px 11px;font-size:14px;min-height:40px}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:14px;min-height:40px;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,.table-wrap:focus-visible,.skip-link:focus{outline:3px solid var(--skip);outline-offset:2px}
+.audit-box{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#12161b;color:var(--fg);font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.audit-box.error,.error{color:var(--bad)}
+.evidence{overflow-wrap:anywhere;word-break:break-word}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#12161b;min-width:0}
+.card .t{font-size:15px;font-weight:600;margin:0 0 4px;overflow-wrap:anywhere}
+.card .m{font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px;align-items:center;overflow-wrap:anywhere}
+.card .r{font-size:13px;margin-top:8px;color:#cfd6e2;border-left:2px solid var(--acc);padding-left:8px;overflow-wrap:anywhere;word-break:break-word}
+.reason-label{color:var(--dim);font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;border:1px solid;white-space:nowrap}
 .tag.normal{color:var(--ok);border-color:var(--ok)}
 .tag.ad{color:var(--warn);border-color:var(--warn)}
 .tag.abuse,.tag.privacy{color:var(--bad);border-color:var(--bad)}
+.tag.new{color:var(--skip);border-color:var(--skip)}
+.tag.unknown{color:var(--dim);border-color:var(--dim)}
+.table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px}
+table{width:100%;min-width:600px;border-collapse:collapse;font-size:13px}
+caption{text-align:left}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;word-break:break-word}
+th{color:var(--dim);font-weight:600;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.log-text{width:36%}
 .muted{color:var(--dim);font-size:13px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (max-width:600px){
+  main{padding:14px;gap:14px}
+  section{padding:14px}
+  header{padding:16px 14px}
+  .field,.field.compact{flex-basis:100%}
+  .row > button{width:100%}
+  .cards{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">跳到主要内容</a>
 <header>
   <h1>校园社群推荐与审核平台</h1>
   <span class="badge" id="stat">加载中</span>
 </header>
-<main>
-  <section>
-    <h2>身份</h2>
-    <div class="row">
-      <input id="uid" value="u0001" placeholder="用户编号 u0001"/>
-      <button onclick="login()">进入社群</button>
-      <span class="muted" id="who"></span>
-    </div>
+<main id="main" tabindex="-1">
+  <noscript><p class="audit-box error">此页面需要启用 JavaScript 才能登录、发布和查看推荐。</p></noscript>
+  <section aria-labelledby="identityTitle">
+    <h2 id="identityTitle">身份</h2>
+    <form id="loginForm" class="row">
+      <div class="field">
+        <label for="uid">用户编号</label>
+        <input id="uid" name="user_id" value="u0001" placeholder="例如 u0001" autocomplete="username" required/>
+      </div>
+      <button type="submit" id="loginBtn">进入社群</button>
+      <span class="muted" id="who" role="status" aria-live="polite" aria-atomic="true"></span>
+    </form>
+    <p class="muted">发布和推荐都会使用这里的用户编号。</p>
   </section>
 
-  <section>
-    <h2>发布内容（先审核，再进推荐池）</h2>
-    <div class="row">
-      <input id="txt" placeholder="说点什么，例如：今晚七点图书馆自习，有人一起吗"/>
-      <button onclick="publish()">发布</button>
-    </div>
-    <div id="auditBox" class="muted" style="margin-top:10px"></div>
+  <section aria-labelledby="publishTitle">
+    <h2 id="publishTitle">发布内容（先审核，再进推荐池）</h2>
+    <form id="publishForm" class="row">
+      <div class="field">
+        <label for="txt">发布内容</label>
+        <input id="txt" name="text" placeholder="说点什么，例如：今晚七点图书馆自习，有人一起吗" required/>
+      </div>
+      <button type="submit" id="publishBtn">发布</button>
+    </form>
+    <div id="auditBox" class="audit-box" role="status" aria-live="polite" aria-atomic="true">尚未发布内容。</div>
   </section>
 
-  <section>
-    <h2>推荐流</h2>
-    <div class="row" style="margin-bottom:12px">
-      <select id="k"><option>5</option><option selected>10</option><option>20</option></select>
-      <button onclick="rec()">刷新推荐</button>
-      <span class="muted">每条推荐都附带可核验的理由</span>
-    </div>
-    <div class="cards" id="recs"></div>
+  <section aria-labelledby="recTitle">
+    <h2 id="recTitle">推荐流</h2>
+    <form id="recForm" class="row">
+      <div class="field compact">
+        <label for="k">推荐条数</label>
+        <select id="k" name="k">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="20">20</option>
+        </select>
+      </div>
+      <button type="submit" id="recBtn">刷新推荐</button>
+      <span class="muted">每条推荐都附带可核验的理由。</span>
+    </form>
+    <p id="recStatus" class="sr-only" role="status" aria-live="polite"></p>
+    <div class="cards" id="recs" role="list" aria-busy="false"></div>
   </section>
 
-  <section>
-    <h2>审核记录</h2>
-    <table><thead><tr><th>内容</th><th>标签</th><th>置信度</th><th>证据</th></tr></thead>
-    <tbody id="logs"></tbody></table>
+  <section aria-labelledby="logsTitle">
+    <h2 id="logsTitle">审核记录</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="最近审核记录，可横向滚动">
+      <table>
+        <caption class="sr-only">最近 15 条审核记录</caption>
+        <thead><tr><th>内容</th><th>标签</th><th>置信度</th><th>证据</th></tr></thead>
+        <tbody id="logs"></tbody>
+      </table>
+    </div>
   </section>
 </main>
 <script>
-const $=s=>document.querySelector(s);
-async function api(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error((await r.json()).detail||r.status);return r.json();}
-async function stats(){const s=await api('/api/stats');$('#stat').textContent=`${s.users} 用户 · ${s.items} 内容 · ${s.interactions} 交互 · ${s.llm_model}`;}
-async function login(){const uid=$('#uid').value.trim();try{const r=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid})});$('#who').textContent='当前：'+r.name;rec();}catch(e){alert(e.message);}}
-async function publish(){const t=$('#txt').value.trim();if(!t)return;try{const r=await api('/api/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});$('#auditBox').innerHTML=`审核结果 <span class="tag ${r.audit.label}">${r.audit.label}</span> 置信度 ${r.audit.confidence} · 证据「${r.audit.evidence}」 · ${r.published?'已发布':'已拦截'}`;$('#txt').value='';logs();}catch(e){alert(e.message);}}
-async function rec(){const uid=$('#uid').value.trim(),k=$('#k').value;try{const list=await api(`/api/recommend?user_id=${uid}&k=${k}`);$('#recs').innerHTML=list.length?list.map(x=>`<div class="card"><div class="t">${x.title}</div><div class="m">${x.category} · 分数 ${x.score}</div><div class="r">${x.reason}</div></div>`).join(''):'<div class="muted">暂无推荐</div>';}catch(e){$('#recs').innerHTML=`<div class="muted">${e.message}</div>`;}}
-async function logs(){const l=await api('/api/audit?limit=15');$('#logs').innerHTML=l.slice().reverse().map(x=>`<tr><td>${x.text.slice(0,26)}</td><td><span class="tag ${x.label}">${x.label}</span></td><td>${x.confidence}</td><td class="muted">${x.evidence}</td></tr>`).join('');}
-stats();logs();setInterval(stats,15000);
+(() => {
+  'use strict';
+
+  const $ = (selector) => document.querySelector(selector);
+  const LABELS = Object.freeze({
+    normal: { text: '正常', cls: 'normal' },
+    ad: { text: '广告', cls: 'ad' },
+    abuse: { text: '辱骂', cls: 'abuse' },
+    privacy: { text: '隐私', cls: 'privacy' }
+  });
+
+  function textEl(tag, className, text) {
+    // 所有动态内容都通过 textContent / createTextNode 写入，不拼接 innerHTML。
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.textContent = text;
+    return node;
+  }
+
+  function makeTag(label) {
+    const key = typeof label === 'string' ? label : '';
+    const info = LABELS[key];
+    const tag = document.createElement('span');
+    tag.className = 'tag ' + (info ? info.cls : 'unknown');
+    tag.textContent = info ? info.text : (key || '未知');
+    if (key) tag.title = key;
+    return tag;
+  }
+
+  function formatNumber(value, digits = 2) {
+    if (value === null || value === undefined || value === '') return '—';
+    const number = Number(value);
+    return Number.isFinite(number) ? number.toFixed(digits) : String(value);
+  }
+
+  function setBusy(button, busy) {
+    if (!button) return;
+    if (busy) {
+      if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+      button.disabled = true;
+      button.textContent = '处理中…';
+      button.setAttribute('aria-busy', 'true');
+    } else {
+      button.disabled = false;
+      button.textContent = button.dataset.idleLabel || button.textContent;
+      button.removeAttribute('aria-busy');
+    }
+  }
+
+  function setAuditMessage(message, isError) {
+    const box = $('#auditBox');
+    box.className = 'audit-box' + (isError ? ' error' : '');
+    box.textContent = message;
+  }
+
+  async function api(url, options) {
+    const response = await fetch(url, options);
+    let body = null;
+    try {
+      body = await response.json();
+    } catch (error) {
+      body = null;
+    }
+    if (!response.ok) {
+      const detail = body && body.detail;
+      const message = typeof detail === 'string' && detail
+        ? detail
+        : `请求失败（HTTP ${response.status}）`;
+      throw new Error(message);
+    }
+    return body;
+  }
+
+  function renderAudit(result) {
+    if (!result || !result.audit) throw new Error('审核响应格式错误');
+    const audit = result.audit;
+    const box = $('#auditBox');
+    box.className = 'audit-box';
+    box.replaceChildren();
+    const fragment = document.createDocumentFragment();
+    fragment.append(document.createTextNode('审核结果：'));
+    fragment.append(makeTag(audit.label));
+    fragment.append(document.createTextNode(` · 置信度 ${formatNumber(audit.confidence)} · `));
+    fragment.append(textEl('span', 'evidence', `证据：${audit.evidence ? audit.evidence : '无'}`));
+    fragment.append(document.createTextNode(` · ${result.published ? '已发布' : '已拦截'}`));
+    if (result.published && result.item && result.item.item_id) {
+      fragment.append(document.createTextNode(`（内容编号 ${result.item.item_id}）`));
+    }
+    box.append(fragment);
+  }
+
+  function renderRecs(list) {
+    const container = $('#recs');
+    container.replaceChildren();
+    if (!list.length) {
+      container.append(textEl('p', 'muted', '暂无推荐。'));
+      $('#recStatus').textContent = '暂无推荐。';
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    list.forEach((item) => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.setAttribute('role', 'listitem');
+      const title = textEl('h3', 't', item.title || '（无标题）');
+      const meta = textEl(
+        'div',
+        'm',
+        `${item.item_id || '未知编号'} · ${item.category || '未分类'} · 分数 ${formatNumber(item.score)}`
+      );
+      if (item.exploration) {
+        meta.append(document.createTextNode(' '));
+        meta.append(textEl('span', 'tag new', '新内容探索'));
+      }
+      const reason = textEl('div', 'r');
+      reason.append(
+        textEl('span', 'reason-label', '推荐理由：'),
+        document.createTextNode(item.reason || '暂无理由')
+      );
+      card.append(title, meta, reason);
+      fragment.append(card);
+    });
+    container.append(fragment);
+    $('#recStatus').textContent = `已加载 ${list.length} 条推荐。`;
+  }
+
+  function renderLogs(list) {
+    const tbody = $('#logs');
+    tbody.replaceChildren();
+    if (!list.length) {
+      const row = document.createElement('tr');
+      const cell = textEl('td', 'muted', '暂无审核记录。');
+      cell.colSpan = 4;
+      row.append(cell);
+      tbody.append(row);
+      return;
+    }
+    list.slice().reverse().forEach((item) => {
+      const row = document.createElement('tr');
+      const text = textEl('td', 'log-text', item.text || '');
+      const labelCell = document.createElement('td');
+      labelCell.append(makeTag(item.label));
+      const confidence = textEl('td', '', formatNumber(item.confidence));
+      const evidence = textEl('td', 'evidence', item.evidence || '—');
+      row.append(text, labelCell, confidence, evidence);
+      tbody.append(row);
+    });
+  }
+
+  function showRecMessage(message) {
+    const container = $('#recs');
+    container.replaceChildren(textEl('p', 'muted error', message));
+    $('#recStatus').textContent = message;
+  }
+
+  async function stats() {
+    try {
+      const data = await api('/api/stats');
+      if (!data || typeof data !== 'object') throw new Error('统计响应格式错误');
+      $('#stat').textContent = `${data.users ?? '—'} 用户 · ${data.items ?? '—'} 内容 · `
+        + `${data.interactions ?? '—'} 交互 · ${data.llm_model ?? '未知模型'}`;
+    } catch (error) {
+      $('#stat').textContent = '统计加载失败：' + error.message;
+    }
+  }
+
+  async function logs() {
+    try {
+      const data = await api('/api/audit?limit=15');
+      if (!Array.isArray(data)) throw new Error('审核记录格式错误');
+      renderLogs(data);
+    } catch (error) {
+      const tbody = $('#logs');
+      tbody.replaceChildren();
+      const row = document.createElement('tr');
+      const cell = textEl('td', 'error', '审核记录加载失败：' + error.message);
+      cell.colSpan = 4;
+      row.append(cell);
+      tbody.append(row);
+    }
+  }
+
+  async function rec(event) {
+    if (event) event.preventDefault();
+    const uid = $('#uid').value.trim();
+    const k = $('#k').value;
+    if (!uid) {
+      showRecMessage('请先填写用户编号。');
+      $('#uid').focus();
+      return;
+    }
+    const button = $('#recBtn');
+    const container = $('#recs');
+    setBusy(button, true);
+    container.setAttribute('aria-busy', 'true');
+    try {
+      const data = await api(
+        `/api/recommend?user_id=${encodeURIComponent(uid)}&k=${encodeURIComponent(k)}`
+      );
+      if (!Array.isArray(data)) throw new Error('推荐响应格式错误');
+      renderRecs(data);
+    } catch (error) {
+      showRecMessage('推荐加载失败：' + error.message);
+    } finally {
+      container.setAttribute('aria-busy', 'false');
+      setBusy(button, false);
+    }
+  }
+
+  async function login(event) {
+    event.preventDefault();
+    const uidInput = $('#uid');
+    const uid = uidInput.value.trim();
+    const who = $('#who');
+    if (!uid) {
+      who.textContent = '请输入用户编号。';
+      uidInput.focus();
+      return;
+    }
+    const button = $('#loginBtn');
+    setBusy(button, true);
+    try {
+      const result = await api('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: uid })
+      });
+      if (!result) throw new Error('登录响应格式错误');
+      who.textContent = '当前：' + (result.name || result.user_id || uid);
+      await rec();
+    } catch (error) {
+      who.textContent = '登录失败：' + error.message;
+    } finally {
+      setBusy(button, false);
+    }
+  }
+
+  async function publish(event) {
+    event.preventDefault();
+    const uid = $('#uid').value.trim();
+    const textInput = $('#txt');
+    const text = textInput.value.trim();
+    if (!uid) {
+      setAuditMessage('请先填写用户编号。', true);
+      $('#uid').focus();
+      return;
+    }
+    if (!text) {
+      setAuditMessage('请输入要发布的内容。', true);
+      textInput.focus();
+      return;
+    }
+    const button = $('#publishBtn');
+    setBusy(button, true);
+    try {
+      const result = await api('/api/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: uid, text })
+      });
+      renderAudit(result);
+      textInput.value = '';
+      await Promise.all([logs(), rec()]);
+    } catch (error) {
+      setAuditMessage('发布失败：' + error.message, true);
+    } finally {
+      setBusy(button, false);
+    }
+  }
+
+  $('#loginForm').addEventListener('submit', login);
+  $('#publishForm').addEventListener('submit', publish);
+  $('#recForm').addEventListener('submit', rec);
+  stats();
+  logs();
+  setInterval(stats, 15000);
+})();
 </script>
 </body>
 </html>
