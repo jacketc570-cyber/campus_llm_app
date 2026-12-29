@@ -198,7 +198,7 @@ seed 42/43/44，共 21 个 trial，按 3 个 seed 的平均轮廓系数选择。
 
 来源：`reports/search_logreg.json → selected、final_test、search`；
 `reports/search_cluster.json → selected、search`。以上数值来自 C37 重新生成的
-reports，不能与仓库历史说明文档里的旧选中值混用。
+reports，不能与历史提交中的旧选中值混用。
 
 - 图 1 展示选中逻辑回归配置在不同 seed 下的验证集 Macro-F1；
 - 图 2 展示对应 3 个 seed 的训练损失曲线，损失有震荡，因此不能只看最后一轮

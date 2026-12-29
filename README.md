@@ -200,6 +200,8 @@ K-Means 调参、train --all、冷启动对比、四张图生成、全量 unitte
 记录的实际输出为准。当前 `reports/recommend.json` 的推荐字段口径为
 `cold_raw` / `cold_scorable`。
 
+发布前的干净虚拟环境验收记录见 `reports/verification.md`。
+
 ## 6. 性能基准
 
 性能基准是单独步骤，不包含在 `scripts/reproduce.py` 中。它需要先启动一个
@@ -239,6 +241,7 @@ ml/llm_client.py              mock/真实 LLM 调用、审核 JSON 校验与重�
 ml/train.py                  离线训练与实验入口
 scripts/reproduce.py         8 步一键复现
 scripts/bench_api.py         推荐接口性能基准
+scripts/smoke_release.py     发布前真实 HTTP 冒烟（需全新服务）
 scripts/audit_data.py        数据审计
 scripts/audit_labels.py      标签审计
 scripts/tune.py              超参数搜索
@@ -248,6 +251,7 @@ tests/                       unittest 测试
 data/                        固定用户、内容、交互与社交数据
 reports/                     JSON/Markdown 实验报告、图表、manifest、日志
 docs/                        架构、API、性能、冷启动等文档
+report/                      实验报告正文
 ```
 
 主要文档：
@@ -260,8 +264,8 @@ docs/                        架构、API、性能、冷启动等文档
 - [docs/defect_register.md](docs/defect_register.md)：缺陷与修复记录
 - [docs/hyperparameter.md](docs/hyperparameter.md)：超参数实验说明
 
-课程综合报告若不在本仓库中，请以课程提交材料为准；本仓库提供的是可复现
-实验数据和 `reports/` 报告素材，不伪造报告链接。
+完整实验报告正文见 [report/report.md](report/report.md)；课程提交材料中的
+最终 PDF、PPT 与演示视频以发布阶段交付物为准。
 
 ## 8. 已知限制
 

@@ -2,8 +2,8 @@
 
 > 项目：面向校园社群的大模型推荐与内容审核平台
 > 团队仓库：`jacketc570-cyber/campus_llm_app`
-> 当前分支：`docs/day09-repro-report`
-> 当前基线：`2ce0c37`（C39，`docs(report): 完成实验报告主体初稿与图表索引`）
+> 当前代码基线：`main` `48c0e33`（C37–C40 合并后；C41 验收分支 `release/day10-submission`）
+> C40 关闭时分支/基线：`docs/day09-repro-report` / `2ce0c37`（C39）；C41 只修正引用并同步文档
 > 编写：B（GitHub：`liaoshihao2026`）
 > 日期：2026-12-29
 > 范围：C40 只更新本文件；不改源代码、测试、reports、README、API 文档或性能文档。
@@ -53,7 +53,7 @@ C08 原稿把“任务书表 2”、`baseline_rerun.json` 和代码包自带 rep
 
 | 编号 | 现象 / 根因 | 最终状态 | 实际任务 / 提交 | 修改文件 | 证据（测试 / 数据 / 报告） |
 |---|---|---|---|---|---|
-| D01 | 推荐候选过滤写反：注释要排除已交互内容，实际用 `R[i,j] > 0` | **已修复** | C28，main `bef862c`（C08 旧计划号 C19 是错的） | `app/main.py`、`ml/recommend_service.py` | C28 改为 `R[i,j] == 0`，补 `1<=k<=50`、user_id 校验和字符串 detail；`tests/test_app.py::test_recommend_excludes_read_items`、`test_own_original_item_filtered`；当前 `u0012 k=3` 返回 3 条未读，`u0001 k=10` 返回 `[]` |
+| D01 | 推荐候选过滤写反：注释要排除已交互内容，实际用 `R[i,j] > 0` | **已修复** | C28，main `bef862c`（C08 旧计划号 C19 是错的） | `app/main.py`（C28 修复）；C29 后过滤逻辑位于 `ml/recommend_service.py` | C28 改为 `R[i,j] == 0`，补 `1<=k<=50`、user_id 校验和字符串 detail；`tests/test_app.py::test_recommend_excludes_read_items`、`test_own_original_item_filtered`；当前 `u0012 k=3` 返回 3 条未读，`u0001 k=10` 返回 `[]` |
 | D02 | SocialMF 社交正则更新方向与目标函数相反 | **已修复** | C19，main `1ca42b6`（C08 旧计划号 C23 是错的；C19 只修社交方向） | `ml/recommend.py` | `tests/test_recommend.py::TestSocialMFRegularization.test_social_regularizer_decreases_on_small_graph`；当前 `reports/recommend_compare.json → results.socialmf` 的 P@10 为 `0.195`，`before_reference` 来自 `reports/coldstart_before.json` |
 | D03 | 非 normal 证据固定取 `text[:12]`，不等于命中触发词 | **已修复** | C23，main `cd0e176`（C08 旧计划号 C28 是错的） | `ml/llm_client.py` | `tests/test_llm.py::TestEvidenceStatus.test_trigger_at_start_middle_and_end`、`test_no_match_and_normal`；`reports/llm_compare.json → evidence.before/after`：flagged 触发词支持从 `64/96` 变为 `96/96`，`evidence_in_text` 覆盖仍为 `96/200` |
 | D04 | JSON 解析失败静默回退 normal，无 schema 校验/重试 | **已修复** | C24，main `3d435fc`（非旧计划 C28） | `ml/llm_client.py` | `tests/test_llm.py::TestJsonAndSchemaRetry.test_json_retry_success`、`test_schema_invalid_retries`、`test_schema_exhaustion_is_degraded`、`test_code_fence_is_accepted`；失败返回 `degraded=true`、`parse_error`、`attempts` |
@@ -65,7 +65,7 @@ C08 原稿把“任务书表 2”、`baseline_rerun.json` 和代码包自带 rep
 | D10 | 前端用动态 `innerHTML` 拼接，缺 XSS 防护 | **已修复（代码/人工验证；无真实浏览器自动化）** | C31，main `07b8597` | `app/static/index.html` | 动态文本改为文本节点；`tests/test_app.py::test_index_serves_four_sections` 只检查页面四功能区文本，不检查浏览器 XSS；项目没有 Playwright/Selenium 等真实浏览器自动化测试 |
 | D11 | 文本重复与标签冲突 | **已缓解（数据事实仍保留）** | C10 main `dec5796` + C11 main `75e00ca` + C12 main `0f2300c` | `ml/data.py`、`ml/evaluation.py`、`tests/test_data_split.py` | `tests/test_data_split.py` 的 group split 泄漏/覆盖/复现测试；`tests/test_supervised.py` 指标测试；`reports/data_audit.json → texts`：900 行、121 条唯一文本、779 行重复、49 个冲突文本覆盖 408 行；`reports/label_audit.csv` 逐文本记录冲突。**重复和冲突没有从数据中删除** |
 | D12 | 冷启动分母含不可评分用户 | **已澄清口径** | C11 main `75e00ca` + C18 main `563787b` + C21 main `8394f80` | `ml/evaluation.py`、`tests/test_evaluation.py`、`reports/recommend_compare.json` | `tests/test_evaluation.py::test_cold_start_raw_and_scorable_denominators`、`test_recommendation_metrics_contains_raw_and_scorable_fields`；`reports/recommend_compare.json → cold` 同时保留 raw/scorable；`reports/coldstart_before.json` 记录 20 个冷用户、3 个不可评分 `u0286/u0307/u0320` |
-| D13 | 任务书表 2、baseline_rerun、当前 reports 三套数字混用 | **已澄清口径** | C37 main `32bb53b`（重新生成 reports）+ C40（本文件解释） | `reports/manifest.json`、`reports/*.json`、`reports/baseline_rerun.json`、`docs/defect_register.md` | `reports/manifest.json → summary` 为 8/8；当前 reports 与 baseline_rerun 分栏见 §2.2；`reports/report.md` 由 C39 基于 C37 数据整理；本文件同时记录 `docs/hyperparameter.md` 旧参数风险 |
+| D13 | 任务书表 2、baseline_rerun、当前 reports 三套数字混用 | **已澄清口径** | C37 main `fc6d6b5`（原 docs 分支 `32bb53b`，重新生成 reports）+ C40（本文件解释） | `reports/manifest.json`、`reports/*.json`、`reports/baseline_rerun.json`、`docs/defect_register.md` | `reports/manifest.json → summary` 为 8/8；当前 reports 与 baseline_rerun 分栏见 §2.2；`report/report.md` 由 C39 基于 C37 数据整理；`docs/hyperparameter.md` 的旧参数风险已在 C41 同步 |
 | D14 | 时间戳跨度约 14 天参数生成，实际约 839.96 天 | **保留记录** | C09 审计记录，main `1ba9316` | `reports/data_audit.json`（审计证据；C40 不改数据） | `reports/data_audit.json → interactions.ts_min/ts_max/ts_span_days`：`2026-03-01T00:00:00`–`2028-06-17T23:00:00`，`839.96` 天；`warnings` 明确列出；没有修复数据生成参数 |
 | D15 | 生成目标 6400，实际 interactions 5290 | **保留记录** | C09 审计记录，main `1ba9316` | `reports/data_audit.json`（审计证据；C40 不改数据） | `reports/data_audit.json → counts.interactions=5290`、`interactions.unique_user_item_pairs=5290`；任务书目标 6400 只是生成参数/目标，不能当成数据文件行数；没有改数据 |
 | D16 | 注释写“词袋 + 二元特征”，实现是字符 unigram | **未修复** | C11 未统一；C40 不修改代码 | `ml/data.py:118-128` | 代码注释仍写“词袋 + 二元特征”，实现 `for c in t["text"]` 按字符计数；没有统一注释的实现修复提交；报告必须写字符级 unigram，不能写成词袋/二元特征 |
@@ -175,7 +175,7 @@ cold scorable 为 0.052941，与 SocialMF 自身的 0.035294 是不同对象，�
 3. C11 统一评测协议（分组切分、raw/scorable、去重/标签审计）；
 4. C37 重新生成 reports，C39 报告基于 C37 数据。
 
-### 2.6 D13 额外发现的文档漂移（C40 不修改）
+### 2.6 D13 额外发现的文档漂移（C40 记录，C41 已同步）
 
 `docs/hyperparameter.md` 仍写旧的 LR 选中配置和旧 test 数值，与 C37 当前
 `reports/search_logreg.json` 不一致：
@@ -186,8 +186,9 @@ cold scorable 为 0.052941，与 SocialMF 自身的 0.035294 是不同对象，�
 | 验证集 Macro-F1 均值 | 约 0.891287 | `selected.selection_mean_val_macro_f1=0.895783` |
 | 最终 test | `accuracy=0.876404, macro_f1=0.855560` | `final_test.accuracy=0.859551, final_test.macro_f1=0.831201`（约 0.8312） |
 
-C40 不改 `docs/hyperparameter.md`；该文档同步留给 A 的收尾任务。报告和本台账
-必须引用当前 `reports/search_logreg.json`，不能继续引用旧 `lr=0.5` 文案。
+C40 不改 `docs/hyperparameter.md`；C41 已按当前 `reports/search_logreg.json`
+同步该文档的选中参数、验证指标和最终 test。报告和本台账必须引用当前
+`reports/search_logreg.json`，不能继续引用历史 `lr=0.5` 文案。
 C13/C14/C15/C17 等搜索/聚类任务的结果分别在 `reports/search_logreg.json`、
 `reports/search_cluster.json`、`reports/figures/` 等文件，本台账只回指，不重复
 抄整份报告。
@@ -222,8 +223,8 @@ raw/scorable、去重/标签审计和测试；C40 不删除重复文本，也不
 
 ### 3.4 已知文档/报告风险
 
-- `docs/hyperparameter.md` 未同步（见 §2.6），C40 按要求不改；A 后续需要把
-  选中参数、验证指标和最终 test 对齐 `reports/search_logreg.json`。
+- `docs/hyperparameter.md` 的旧参数已由 C41 同步；历史版本仍可在 Git 中查看，
+  当前文档应与 `reports/search_logreg.json` 一致。
 - `docs/coldstart.md` 的 before/after 与当前 `recommend_compare.json` 一致；
   C21 hybrid 与 D02 SocialMF 修复仍是两组不同结论，不能混写。
 - 任务书表 2、`baseline_rerun.json` 和当前 C37 reports 始终分栏记录；不要
@@ -275,7 +276,7 @@ D03 现场覆盖 ad/abuse/privacy 触发词在句首/句中/句尾，evidence �
 | D10 | 计划任务号待确认 | C31，main `07b8597` |
 | D11 | C10/C11 | C10 `dec5796` + C11 `75e00ca` + C12 `0f2300c` |
 | D12 | C18 | C11 `75e00ca` + C18 `563787b` + C21 `8394f80` |
-| D13 | C40 计划 | C37 `32bb53b` + C40（本文） |
+| D13 | C40 计划 | C37 main `fc6d6b5`（原 docs 分支 `32bb53b`）+ C40（本文） |
 | D14 | C09 审计 | C09 `1ba9316`（只审计，不修复数据） |
 | D15 | C09 审计 | C09 `1ba9316`（只审计，不修复数据） |
 | D16 | C11 统一特征说明 | C11 未统一，仍未修复；提交 `—` |
