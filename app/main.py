@@ -109,10 +109,17 @@ def audit(limit: int = 20):
 
 @app.get("/api/stats")
 def stats():
+    svc = ENGINE["service"]
     return {"users": N_U, "items": N_I, "interactions": len(DATA["inter"]),
             "llm_backend": ENGINE["llm"].backend, "llm_model": ENGINE["llm"].model,
             "warm_sec": ENGINE.get("warm_sec"),
-            "cache_size": ENGINE["service"].cache_size if ENGINE["service"] else 0}
+            "cache_size": svc.cache_size if svc else 0,
+            "cache_capacity": svc.cache_capacity if svc else 256,
+            "cache_ttl_sec": svc.cache_ttl_sec if svc else 60.0,
+            "cache_hits": svc.cache_hits if svc else 0,
+            "cache_misses": svc.cache_misses if svc else 0,
+            "cache_evictions": svc.cache_evictions if svc else 0,
+            "cache_hit_rate": svc.cache_hit_rate if svc else 0.0}
 
 
 if __name__ == "__main__":
