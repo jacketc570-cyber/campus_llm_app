@@ -1,0 +1,226 @@
+============================================================
+Campus LLM App - reproducible offline experiment log
+============================================================
+started_at_utc: 2026-12-29T11:45:04+00:00
+git_branch: docs/day09-repro-report
+git_commit: 20a12cda1ca9f3b9e475e03ecda26e21f1298ae7
+python: 3.12.14 (CPython)
+platform: Windows-11-10.0.26100-SP0
+cpu_count: 16
+packages: {"numpy": "2.3.5", "matplotlib": "3.11.2", "fastapi": "0.170.2", "uvicorn": "0.58.0", "starlette": "1.11.2", "httpx": "0.29.0"}
+
+NOTE: performance benchmark is not part of this offline run.
+Run scripts/bench_api.py against a fresh local uvicorn server separately.
+
+=== [1/8] data_audit: 数据审计 ===
+$ python scripts/audit_data.py --data data --out reports
+seeds: {"data_generation_seed": 20260101}
+seed_note: 审计读取固定 data/；数据生成 seed 为 20260101。
+audit done: {'users': 320, 'items': 60, 'interactions': 5290, 'social': 971, 'texts': 900, 'context': 5290}; warnings=5 -> reports\data_audit.json, reports\data_audit.md
+--- exit_code=0 duration_sec=0.2374 ---
+
+=== [2/8] label_audit: 标签审计 ===
+$ python scripts/audit_labels.py
+seeds: {"split_seed": 7}
+seed_note: 标签审计的 train/test 切分 seed=7。
+all: rows=900 unique_texts=121 conflict_texts=49 conflict_rows=408
+groupA: rows=824 unique_texts=121 conflict_texts=0 conflict_rows=0
+written: <repo>\reports\label_audit.csv
+group_split: train_rows=666 test_rows=234 train_texts=90 test_texts=31
+leakage_check: PASS
+coverage_check: PASS
+--- exit_code=0 duration_sec=0.1899 ---
+
+=== [3/8] tune_logreg: LogisticRegression 超参数搜索 ===
+$ python scripts/tune.py --task logreg --mode grid --sampling-seed 0
+seeds: {"search_seeds": [7, 17, 27], "split_seed": 42, "sampling_seed": 0}
+seed_note: 搜索内部 seed=7/17/27；数据切分 seed=42，采样 seed=0。
+logreg search done: <repo>\reports\search_logreg.json
+curve: <repo>\reports\curves\logreg.csv trials: 36 rows: 10800
+selected: {'epochs': 200, 'l2': 0.01, 'lr': 0.2} seed: 27
+final_test: {'accuracy': 0.8595505617977528, 'macro_f1': 0.8312006431172271, 'n_test': 178, 'params': {'epochs': 200, 'l2': 0.01, 'lr': 0.2}, 'seed': 27, 'note': '仅在选定参数后对 test 评估一次。'}
+--- exit_code=0 duration_sec=2.1549 ---
+
+=== [4/8] tune_kmeans: K-Means 超参数搜索 ===
+$ python scripts/tune.py --task kmeans --mode grid --sampling-seed 0
+seeds: {"search_seeds": [42, 43, 44], "sampling_seed": 0}
+seed_note: K-Means 初始化 seed=42/43/44，采样 seed=0。
+kmeans search done: <repo>\reports\search_cluster.json
+curve: <repo>\reports\curves\kmeans.csv trials: 21 rows: 186
+selected: {'k': 2, 'silhouette_mean': 0.143334, 'silhouette_std': 7.5e-05, 'best_seed': 43, 'best_trial_id': 't0002', 'best_silhouette': 0.143387, 'inertia_mean': 205.131781}
+convergence: {'all_trials_inertia_non_increasing': True, 'max_inertia_increase': 0.0}
+--- exit_code=0 duration_sec=6.4739 ---
+
+=== [5/8] train_all: 有监督、聚类、推荐和 LLM 评估 ===
+$ python ml/train.py --all --epochs 40
+seeds: {"supervised_split_seed": 42, "cluster_seed": 42, "recommend_holdout_seed": 42, "mf_seed": 42, "socialmf_seed": 42, "epochs": 40}
+seed_note: 训练入口固定上述 seed；LLM 默认离线 mock/offline-mock。
+done -> reports
+--- exit_code=0 duration_sec=3.8432 ---
+
+=== [6/8] analyze_coldstart: 冷启动基线与推荐对比分析 ===
+$ python scripts/analyze_coldstart.py --mode all
+seeds: {"outer_split_seed": 42, "inner_validation_seed": 43, "mf_seed": 42, "socialmf_seed": 42, "epochs": 40}
+seed_note: 外层留出 seed=42，内层验证 seed=43；模型 seed=42，epochs=40。
+overall: {'p_at_k': 0.14218750596046448, 'r_at_k': 0.469072163105011, 'k': 10, 'n_users': 320}
+cold: {'raw_users': 20, 'raw_p_at_k': 0.009999999776482582, 'scorable_users': 17, 'scorable_p_at_k': 0.0117647061124444, 'unscorable_user_ids': ['u0286', 'u0307', 'u0320']}
+per_user: 20 scorable: 17 unscorable: ['u0286', 'u0307', 'u0320']
+written: <repo>\reports\coldstart_before.json
+written: <repo>\reports\coldstart_before.md
+selected cold_weight: 0.0
+popularity p@10 0.127813 cold_scorable 0.035294
+itemknn p@10 0.215312 cold_scorable 0.052941
+mf p@10 0.178125 cold_scorable 0.023529
+socialmf p@10 0.195 cold_scorable 0.035294
+socialmf_cold p@10 0.195937 cold_scorable 0.052941
+decision: 不建议替换 ItemKNN 作为主推荐；若系统已采用 SocialMF，可把冷启动回退作为局部补丁上线。
+written: <repo>\reports\recommend_compare.json
+written: <repo>\reports\recommend_compare.md
+--- exit_code=0 duration_sec=11.4252 ---
+
+=== [7/8] make_figures: 从搜索结果生成四张图 ===
+$ python scripts/make_figures.py
+seeds: {}
+seed_note: 只读搜索 JSON/CSV 和固定 matplotlib 配置，不做随机初始化。
+saved: <repo>\reports\figures\logreg_val_curve.png
+saved: <repo>\reports\figures\logreg_loss.png
+saved: <repo>\reports\figures\kmeans_inertia.png
+saved: <repo>\reports\figures\kmeans_silhouette.png
+--- exit_code=0 duration_sec=1.1622 ---
+
+=== [8/8] unittest: 全量 unittest 回归 ===
+$ python -m unittest discover -s tests -v
+seeds: {}
+seed_note: 测试使用各自显式固定种子；无外部网络调用。
+C:\Users\ASUS\Documents\deepseek-harness\default-workspace\outputs\campus_llm_c32_test_deps\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_batch_matches_single_and_isolates_errors (test_app.ApiTest.test_batch_matches_single_and_isolates_errors)
+6. 批量结果与单查一致，错误条目不影响其他用户。 ... ok
+test_batch_top_level_validation (test_app.ApiTest.test_batch_top_level_validation)
+7. 批量顶层参数和 50/51 边界。 ... ok
+test_exploration_uses_newest_non_own (test_app.ApiTest.test_exploration_uses_newest_non_own)
+11. 探索位跳过本人最新内容，选择最新的非本人发布。 ... ok
+test_index_serves_four_sections (test_app.ApiTest.test_index_serves_four_sections)
+1. 页面入口包含身份、发布内容、推荐流、审核记录四个功能区。 ... ok
+test_login_valid_and_unknown (test_app.ApiTest.test_login_valid_and_unknown)
+2. 登录：已知用户返回显示名，未知用户返回 404。 ... ok
+test_own_original_item_filtered (test_app.ApiTest.test_own_original_item_filtered)
+4. 自己的原始内容不会推荐给自己，u0029 的 i0032 必须被排除。 ... ok
+test_publish_approved_invalidates_cache_and_enters_pool (test_app.ApiTest.test_publish_approved_invalidates_cache_and_enters_pool)
+8. 通过审核后入池、清缓存，新内容成为其他用户的探索位。 ... ok
+test_publish_blocked_not_in_pool (test_app.ApiTest.test_publish_blocked_not_in_pool)
+9. 被审核拦截的内容不入池，推荐和统计不变。 ... ok
+test_publish_defaults (test_app.ApiTest.test_publish_defaults)
+12. title/category 为空时由服务生成默认值。 ... ok
+test_publish_validation_errors (test_app.ApiTest.test_publish_validation_errors)
+10. 发布参数错误不能进入审核或内容池。 ... ok
+test_recommend_errors (test_app.ApiTest.test_recommend_errors)
+5. 推荐错误码和字符串 detail。 ... ok
+test_recommend_excludes_read_items (test_app.ApiTest.test_recommend_excludes_read_items)
+3. 推荐不泄漏已读内容，normal 用户全读时为空。 ... ok
+test_choose_k_fits_once_per_k (test_cluster.TestCluster.test_choose_k_fits_once_per_k)
+choose_k 对每个候选 k 只调用一次 kmeans，且返回三元组。 ... ok
+test_duplicate_points_do_not_crash_or_produce_nan (test_cluster.TestCluster.test_duplicate_points_do_not_crash_or_produce_nan)
+重复点可能造成空簇时，k<=样本数也不能抛异常或产生 NaN。 ... ok
+test_k1_centroid_and_inertia_match_mean (test_cluster.TestCluster.test_k1_centroid_and_inertia_match_mean)
+k=1 时质心应为样本均值，inertia 应按最终均值计算。 ... ok
+test_labels_in_range_and_values_finite (test_cluster.TestCluster.test_labels_in_range_and_values_finite)
+labels 应在 [0, k)，质心与 inertia 不能是 NaN/Inf。 ... ok
+test_same_seed_is_reproducible (test_cluster.TestCluster.test_same_seed_is_reproducible)
+同一 X、k、seed 重复调用应得到相同的 labels/C/inertia。 ... ok
+test_group_stratified_split_is_reproducible (test_data_split.TestDataSplit.test_group_stratified_split_is_reproducible)
+d2: 相同 seed 的分层分组切分结果一致。 ... ok
+test_group_stratified_split_no_leakage_and_coverage (test_data_split.TestDataSplit.test_group_stratified_split_no_leakage_and_coverage)
+d2: 同一 text 不跨 train/val/test；三侧互斥且覆盖所有行。 ... ok
+test_group_stratified_split_represents_each_class (test_data_split.TestDataSplit.test_group_stratified_split_represents_each_class)
+d2: 每个类别在 train/val/test 三侧都至少有一个代表组。 ... ok
+test_group_stratified_split_requires_three_groups_per_class (test_data_split.TestDataSplit.test_group_stratified_split_requires_three_groups_per_class)
+d2: 某类只有 2 个唯一文本组时必须抛 ValueError。 ... ok
+test_group_text_split_no_leakage_and_exact_coverage (test_data_split.TestDataSplit.test_group_text_split_no_leakage_and_exact_coverage)
+d1: 同一 text 只能在一侧；训练/测试索引互斥且覆盖所有行。 ... ok
+test_group_text_split_uses_group_count_and_is_reproducible (test_data_split.TestDataSplit.test_group_text_split_uses_group_count_and_is_reproducible)
+d1: test_ratio 按唯一文本组数计算；同一 seed 结果一致。 ... ok
+test_classification_metrics_accuracy_and_macro_f1 (test_evaluation.TestEvaluation.test_classification_metrics_accuracy_and_macro_f1)
+e4: accuracy=2/3；labels=(0,1) 时 Macro-F1=0.6667。 ... ok
+test_cold_start_raw_and_scorable_denominators (test_evaluation.TestEvaluation.test_cold_start_raw_and_scorable_denominators)
+e6: raw 分母 2 人、scorable 分母 1 人；u0001 不可评分。 ... ok
+test_length_mismatch_raises_value_error (test_evaluation.TestEvaluation.test_length_mismatch_raises_value_error)
+e3: y_true 与 y_pred 长度不同必须抛 ValueError。 ... ok
+test_macro_f1_boundaries (test_evaluation.TestEvaluation.test_macro_f1_boundaries)
+e3: 全对=1，全错=0，空输入=0。 ... ok
+test_macro_f1_counts_missing_classes (test_evaluation.TestEvaluation.test_macro_f1_counts_missing_classes)
+e2: 固定四类时，缺失类别的 F1=0，仍计入 Macro-F1 平均。 ... ok
+test_macro_f1_hand_computed_two_classes (test_evaluation.TestEvaluation.test_macro_f1_hand_computed_two_classes)
+e1: 两类手算 Macro-F1 = (2/3 + 4/5) / 2。 ... ok
+test_macro_f1_string_labels_use_fixed_four_classes (test_evaluation.TestEvaluation.test_macro_f1_string_labels_use_fixed_four_classes)
+分类标签为字符串时，默认仍按 abuse/ad/normal/privacy 四类平均。 ... ok
+test_metric_functions_reject_nonpositive_k (test_evaluation.TestEvaluation.test_metric_functions_reject_nonpositive_k)
+k<=0 时 P@K、R@K 与冷启动指标应拒绝执行。 ... ok
+test_precision_and_recall_exclude_training_items (test_evaluation.TestEvaluation.test_precision_and_recall_exclude_training_items)
+e5: 训练集已交互的 item0 必须排除，否则结果会从 1 变成 0。 ... ok
+test_recommendation_metrics_contains_raw_and_scorable_fields (test_evaluation.TestEvaluation.test_recommendation_metrics_contains_raw_and_scorable_fields)
+e7: 统一入口同时返回 P@1=2/3、R@1=1.0 与冷启动双口径。 ... ok
+test_no_match_and_normal (test_llm.TestEvidenceStatus.test_no_match_and_normal)
+l2：非 normal 无触发词返回 no_match；normal 返回空证据和 normal。 ... ok
+test_trigger_at_start_middle_and_end (test_llm.TestEvidenceStatus.test_trigger_at_start_middle_and_end)
+l1：三类触发词放在句首/句中/句尾，证据都是原文子串且包含触发词。 ... ok
+test_code_fence_is_accepted (test_llm.TestJsonAndSchemaRetry.test_code_fence_is_accepted)
+l5：合法的 JSON 包在 ```json 代码围栏中仍只调用一次 chat。 ... ok
+test_json_retry_success (test_llm.TestJsonAndSchemaRetry.test_json_retry_success)
+l3：第一次坏 JSON、第二次合法 JSON：attempts=2，保留 parse_error。 ... ok
+test_schema_exhaustion_is_degraded (test_llm.TestJsonAndSchemaRetry.test_schema_exhaustion_is_degraded)
+l4：各类 schema 错误重试耗尽后都必须是 normal fallback。 ... ok
+test_schema_invalid_retries (test_llm.TestJsonAndSchemaRetry.test_schema_invalid_retries)
+l4：非法 label、confidence 越界、evidence 非字符串、bool 都触发重试。 ... ok
+test_api_key_is_not_in_result (test_llm.TestNetworkAndBackend.test_api_key_is_not_in_result)
+l10：api_key='SECRET' 不应出现在成功或降级结果的 JSON 中。 ... ok
+test_default_mock_profile (test_llm.TestNetworkAndBackend.test_default_mock_profile)
+l7：默认配置是 mock/offline-mock，不走网络且不产生降级。 ... ok
+test_network_retry_and_fallback_metadata (test_llm.TestNetworkAndBackend.test_network_retry_and_fallback_metadata)
+l6/l9-降级：网络重试 2 次后回退 mock，并保留精确网络次数。 ... ok
+test_real_backend_success_metadata (test_llm.TestNetworkAndBackend.test_real_backend_success_metadata)
+l9：真实后端返回正常 JSON 时 mode=online、degraded=False、network_attempts=1。 ... ok
+test_unknown_backend_falls_back_to_mock (test_llm.TestNetworkAndBackend.test_unknown_backend_falls_back_to_mock)
+l8：未知 backend 显式落到 mock，不联网并带 unknown_backend 原因。 ... ok
+test_cold_user_with_neighbor_uses_weighted_mix (test_recommend.TestColdStartSocialMF.test_cold_user_with_neighbor_uses_weighted_mix)
+r3：冷用户有 Neighbor 时按 0.5 混合 SocialMF 邻居分数与回退。 ... ok
+test_hot_user_keeps_socialmf_score (test_recommend.TestColdStartSocialMF.test_hot_user_keeps_socialmf_score)
+r2：训练交互数 >= cold_min 的用户必须保持 SocialMF 原分数。 ... ok
+test_no_neighbor_falls_back_to_itemknn_or_popularity (test_recommend.TestColdStartSocialMF.test_no_neighbor_falls_back_to_itemknn_or_popularity)
+r4：无邻居时先 ItemKNN，ItemKNN 全零时用 Popularity；0 交互也有限。 ... ok
+test_precision_and_recall_exclude_training_items (test_recommend.TestColdStartSocialMF.test_precision_and_recall_exclude_training_items)
+r1：训练集已交互 item0 排除后，P@1 与 R@1 都为 1。 ... ok
+test_same_seed_is_reproducible (test_recommend.TestColdStartSocialMF.test_same_seed_is_reproducible)
+r6：相同 seed/参数的 ColdStartSocialMF 输出一致。 ... ok
+test_select_cold_weight_prefers_raw_then_low_beta (test_recommend.TestColdWeightSelection.test_select_cold_weight_prefers_raw_then_low_beta)
+r5：scorable 全并列时先比 raw，raw 仍并列再取较小 beta。 ... ok
+test_select_cold_weight_tie_break_with_mock (test_recommend.TestColdWeightSelection.test_select_cold_weight_tie_break_with_mock)
+r5：scorable 并列、raw 并列时取较小 beta；rows 保留完整 metrics。 ... ok
+test_same_seed_is_reproducible (test_recommend.TestSocialMFRegularization.test_same_seed_is_reproducible) ... ok
+test_social_regularizer_decreases_on_small_graph (test_recommend.TestSocialMFRegularization.test_social_regularizer_decreases_on_small_graph) ... ok
+test_zero_neighbor_user_has_finite_predictions (test_recommend.TestSocialMFRegularization.test_zero_neighbor_user_has_finite_predictions) ... ok
+test_build_matrix_shape_and_binary_values (test_smoke.TestSmoke.test_build_matrix_shape_and_binary_values)
+R 应为 320×60 的用户-内容 0/1 隐式反馈矩阵。 ... ok
+test_itemknn_fit_and_score (test_smoke.TestSmoke.test_itemknn_fit_and_score)
+ItemKNN(topk=30) 应能 fit 并输出 320×60 的有限分数。 ... ok
+test_load_all_returns_six_tables_with_expected_counts (test_smoke.TestSmoke.test_load_all_returns_six_tables_with_expected_counts)
+六个 CSV 都能加载，键齐全，且基线行数符合数据字典。 ... ok
+test_mock_moderation_returns_required_fields (test_smoke.TestSmoke.test_mock_moderation_returns_required_fields)
+mock 审核应返回 label/confidence/evidence，且字段取值合法。 ... ok
+test_social_matrix_is_symmetric (test_smoke.TestSmoke.test_social_matrix_is_symmetric)
+由 social_edges 构建的 W 应为 320×320，且与转置相等。 ... ok
+test_bias_gradient_uses_sum_over_samples (test_supervised.TestLogisticRegressionGradient.test_bias_gradient_uses_sum_over_samples)
+偏置梯度应是 sum(P-Y)，不能是 mean(P-Y) 的缩放版本。 ... ok
+test_fit_reduces_loss_and_separates_simple_binary_data (test_supervised.TestLogisticRegressionGradient.test_fit_reduces_loss_and_separates_simple_binary_data) ... ok
+test_weight_and_bias_gradients_match_finite_difference (test_supervised.TestLogisticRegressionGradient.test_weight_and_bias_gradients_match_finite_difference) ... ok
+
+----------------------------------------------------------------------
+Ran 62 tests in 0.218s
+
+OK
+--- exit_code=0 duration_sec=0.9366 ---
+
+============================================================
+summary: planned=8 executed=8 passed=8 failed=0 all_passed=True
+total_duration_sec: 26.6162
+============================================================

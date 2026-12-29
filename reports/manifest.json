@@ -1,0 +1,653 @@
+{
+  "schema": "reproduce_manifest/v1",
+  "generated_at": "2026-12-29T11:45:04+00:00",
+  "end_at_utc": "2026-12-29T11:45:31+00:00",
+  "project_root": ".",
+  "entrypoint": "scripts/reproduce.py",
+  "command": "python scripts/reproduce.py",
+  "git": {
+    "branch": "docs/day09-repro-report",
+    "commit": "20a12cda1ca9f3b9e475e03ecda26e21f1298ae7"
+  },
+  "git_note": "git.commit is HEAD at run time; this manifest and its own C37 commit are produced after that HEAD. Reports are regenerated outputs.",
+  "environment": {
+    "python": "3.12.14",
+    "implementation": "CPython",
+    "platform": "Windows-11-10.0.26100-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "cpu_count": 16,
+    "packages": {
+      "numpy": "2.3.5",
+      "matplotlib": "3.11.2",
+      "fastapi": "0.170.2",
+      "uvicorn": "0.58.0",
+      "starlette": "1.11.2",
+      "httpx": "0.29.0"
+    }
+  },
+  "inputs": [
+    {
+      "path": "requirements.txt",
+      "exists": true,
+      "sha256": "69c7f962dc36cb11afe61f7d4c758001cb496c9298064299a14c5359d6e7d444",
+      "bytes": 59
+    },
+    {
+      "path": "requirements-dev.txt",
+      "exists": true,
+      "sha256": "0d17a3ef51d360dc0afd58a36b19083f5e72060b4404775a872cc8d88743b195",
+      "bytes": 37
+    },
+    {
+      "path": "data/users.csv",
+      "exists": true,
+      "sha256": "993e92ec47922f6ab0e39e4cb3769000499f8d641f027276cb15776b470d5341",
+      "bytes": 11202
+    },
+    {
+      "path": "data/items.csv",
+      "exists": true,
+      "sha256": "63cf5fabc55de74fe306e033009056f263b8550a2b540b8ad31dad13d4740bc0",
+      "bytes": 2466
+    },
+    {
+      "path": "data/interactions.csv",
+      "exists": true,
+      "sha256": "86c6c97d1f36d96a02ba6bc39996f5c75fae86b569fe4a3b950b5ecccc2da360",
+      "bytes": 279584
+    },
+    {
+      "path": "data/texts.csv",
+      "exists": true,
+      "sha256": "850f763e6ab38ba1f661aec85151ae0f9a98d7b53953feb1e50211d5163d1815",
+      "bytes": 60110
+    },
+    {
+      "path": "data/social.csv",
+      "exists": true,
+      "sha256": "86d9cfbc2f4819fc5532a7779cef3a5369246e7dde2675358f1fdd34da958392",
+      "bytes": 18366
+    },
+    {
+      "path": "data/context.csv",
+      "exists": true,
+      "sha256": "e26fc9f94d1fb951b8c1f186b9fcd0da133dd11cd75e1a68dd719db435e994ce",
+      "bytes": 120032
+    }
+  ],
+  "steps": [
+    {
+      "id": "data_audit",
+      "title": "数据审计",
+      "command": "python scripts/audit_data.py --data data --out reports",
+      "argv": [
+        "python",
+        "scripts/audit_data.py",
+        "--data",
+        "data",
+        "--out",
+        "reports"
+      ],
+      "seeds": {
+        "data_generation_seed": 20260101
+      },
+      "seed_note": "审计读取固定 data/；数据生成 seed 为 20260101。",
+      "exit_code": 0,
+      "duration_sec": 0.2374,
+      "source_report": "reports/data_audit.json",
+      "outputs": [
+        {
+          "path": "reports/data_audit.json",
+          "exists": true,
+          "sha256": "8611e58a0bf14ae68f8539966619984d6a22c5236ff98bcc7866c9e3032fcab4",
+          "bytes": 5345
+        },
+        {
+          "path": "reports/data_audit.md",
+          "exists": true,
+          "sha256": "90fc2e4900d3f322eb9ded9c1cb08cdc94f26ab93fc067bf2a94dabc30838bb5",
+          "bytes": 3258
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "id": "label_audit",
+      "title": "标签审计",
+      "command": "python scripts/audit_labels.py",
+      "argv": [
+        "python",
+        "scripts/audit_labels.py"
+      ],
+      "seeds": {
+        "split_seed": 7
+      },
+      "seed_note": "标签审计的 train/test 切分 seed=7。",
+      "exit_code": 0,
+      "duration_sec": 0.1899,
+      "source_report": "reports/label_audit.csv",
+      "outputs": [
+        {
+          "path": "reports/label_audit.csv",
+          "exists": true,
+          "sha256": "56ead15ff2680aa99a2e93c86d88ab685021c3d63f0479e5ea60b52982142eec",
+          "bytes": 12926
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "id": "tune_logreg",
+      "title": "LogisticRegression 超参数搜索",
+      "command": "python scripts/tune.py --task logreg --mode grid --sampling-seed 0",
+      "argv": [
+        "python",
+        "scripts/tune.py",
+        "--task",
+        "logreg",
+        "--mode",
+        "grid",
+        "--sampling-seed",
+        "0"
+      ],
+      "seeds": {
+        "search_seeds": [
+          7,
+          17,
+          27
+        ],
+        "split_seed": 42,
+        "sampling_seed": 0
+      },
+      "seed_note": "搜索内部 seed=7/17/27；数据切分 seed=42，采样 seed=0。",
+      "exit_code": 0,
+      "duration_sec": 2.1549,
+      "source_report": "reports/search_logreg.json",
+      "outputs": [
+        {
+          "path": "reports/search_logreg.json",
+          "exists": true,
+          "sha256": "50fc56e64f0685d73b9904971b65e426f44c99ad288a1f95c28c30a6c318ebed",
+          "bytes": 24111
+        },
+        {
+          "path": "reports/search_logreg.md",
+          "exists": true,
+          "sha256": "50c8de10beb15d4be353465e1dfa0fd2c5099f734d194ca2ea32f5534e3c1cd5",
+          "bytes": 2713
+        },
+        {
+          "path": "reports/curves/logreg.csv",
+          "exists": true,
+          "sha256": "4c1ef8c4e511ff5be2c6623621c41e8014131ce09236be52ba6bebbe31f40345",
+          "bytes": 456903
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "id": "tune_kmeans",
+      "title": "K-Means 超参数搜索",
+      "command": "python scripts/tune.py --task kmeans --mode grid --sampling-seed 0",
+      "argv": [
+        "python",
+        "scripts/tune.py",
+        "--task",
+        "kmeans",
+        "--mode",
+        "grid",
+        "--sampling-seed",
+        "0"
+      ],
+      "seeds": {
+        "search_seeds": [
+          42,
+          43,
+          44
+        ],
+        "sampling_seed": 0
+      },
+      "seed_note": "K-Means 初始化 seed=42/43/44，采样 seed=0。",
+      "exit_code": 0,
+      "duration_sec": 6.4739,
+      "source_report": "reports/search_cluster.json",
+      "outputs": [
+        {
+          "path": "reports/search_cluster.json",
+          "exists": true,
+          "sha256": "c29febb7c7b40fe226ce9df726875022b360a40155f2acfc91e46a9f274a54de",
+          "bytes": 13038
+        },
+        {
+          "path": "reports/search_cluster.md",
+          "exists": true,
+          "sha256": "c472724361c55657f3e6280399b39065a45346193905bfea940ce3bed8c55881",
+          "bytes": 2497
+        },
+        {
+          "path": "reports/curves/kmeans.csv",
+          "exists": true,
+          "sha256": "d303dd8ce75e411236eddc49fb6502a92cf02ec178e078f38f4e1169f74c34c1",
+          "bytes": 7148
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "id": "train_all",
+      "title": "有监督、聚类、推荐和 LLM 评估",
+      "command": "python ml/train.py --all --epochs 40",
+      "argv": [
+        "python",
+        "ml/train.py",
+        "--all",
+        "--epochs",
+        "40"
+      ],
+      "seeds": {
+        "supervised_split_seed": 42,
+        "cluster_seed": 42,
+        "recommend_holdout_seed": 42,
+        "mf_seed": 42,
+        "socialmf_seed": 42,
+        "epochs": 40
+      },
+      "seed_note": "训练入口固定上述 seed；LLM 默认离线 mock/offline-mock。",
+      "exit_code": 0,
+      "duration_sec": 3.8432,
+      "source_report": "reports/recommend.json / reports/llm_compare.json",
+      "outputs": [
+        {
+          "path": "reports/supervised.json",
+          "exists": true,
+          "sha256": "66f64d857bfaa73b9acbbac115f21d4afcd91b1d6db3b364105bd1e7878e8713",
+          "bytes": 1349
+        },
+        {
+          "path": "reports/supervised.md",
+          "exists": true,
+          "sha256": "b2fc18e2f40aa53f071e90c7de257f405ea89e1b57ce38c4518cb884d7a00926",
+          "bytes": 841
+        },
+        {
+          "path": "reports/cluster.json",
+          "exists": true,
+          "sha256": "26a0841862e213f4f9b742562033f04e665de08ca93481eabfbbd67a12822b21",
+          "bytes": 565
+        },
+        {
+          "path": "reports/cluster.md",
+          "exists": true,
+          "sha256": "e1100941f0ff49e95814f4b869947296baa962d28a196beb1d81bb6f777b6ccb",
+          "bytes": 251
+        },
+        {
+          "path": "reports/recommend.json",
+          "exists": true,
+          "sha256": "b0426e52132ef8bdfaa2adfdfa09da30c2682f5eb02fb466d533e6b28c005953",
+          "bytes": 1170
+        },
+        {
+          "path": "reports/recommend.md",
+          "exists": true,
+          "sha256": "48ae767bc4414c3cb5ff1a528529da826b2a2fd53445636592cd1fc73f7600ec",
+          "bytes": 448
+        },
+        {
+          "path": "reports/llm.json",
+          "exists": true,
+          "sha256": "f900692606f10416e236443df5c0befe3a2434beed08d3d1b260279a387ac2fb",
+          "bytes": 283
+        },
+        {
+          "path": "reports/llm.md",
+          "exists": true,
+          "sha256": "6f9ff645409d7d214ea21cee62382b4092c43b253ca535c531589cb94b3251d5",
+          "bytes": 242
+        },
+        {
+          "path": "reports/llm_compare.json",
+          "exists": true,
+          "sha256": "93e400153b48fad057894d2c4db1ab167114f2433457ef7fd71a2ecee281fade",
+          "bytes": 2186
+        },
+        {
+          "path": "reports/llm_compare.md",
+          "exists": true,
+          "sha256": "c89970bd9970f2fda0e649f07fdfcf1735340bf676ff9fd7b49dded3de4c0398",
+          "bytes": 1640
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "id": "analyze_coldstart",
+      "title": "冷启动基线与推荐对比分析",
+      "command": "python scripts/analyze_coldstart.py --mode all",
+      "argv": [
+        "python",
+        "scripts/analyze_coldstart.py",
+        "--mode",
+        "all"
+      ],
+      "seeds": {
+        "outer_split_seed": 42,
+        "inner_validation_seed": 43,
+        "mf_seed": 42,
+        "socialmf_seed": 42,
+        "epochs": 40
+      },
+      "seed_note": "外层留出 seed=42，内层验证 seed=43；模型 seed=42，epochs=40。",
+      "exit_code": 0,
+      "duration_sec": 11.4252,
+      "source_report": "reports/recommend_compare.json",
+      "outputs": [
+        {
+          "path": "reports/coldstart_before.json",
+          "exists": true,
+          "sha256": "209c0f18a8bf9fd0e7e98cb913e8fd8f19f0802f9a7b6cd09052f3395b4ca29e",
+          "bytes": 14115
+        },
+        {
+          "path": "reports/coldstart_before.md",
+          "exists": true,
+          "sha256": "29b458a14eddd2636d53eedac5aac7d87fd87afd872c446f74877536e9f7d824",
+          "bytes": 3705
+        },
+        {
+          "path": "reports/recommend_compare.json",
+          "exists": true,
+          "sha256": "84ce51334a76d56be85adea1c43d4e76b51d28d11d492bad2bd560b34b0685ea",
+          "bytes": 9085
+        },
+        {
+          "path": "reports/recommend_compare.md",
+          "exists": true,
+          "sha256": "79deb1dff4850dc3fbc4e052ae21333e5bc0d6c886b0288561e82189ae0f2db9",
+          "bytes": 3071
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "id": "make_figures",
+      "title": "从搜索结果生成四张图",
+      "command": "python scripts/make_figures.py",
+      "argv": [
+        "python",
+        "scripts/make_figures.py"
+      ],
+      "seeds": {},
+      "seed_note": "只读搜索 JSON/CSV 和固定 matplotlib 配置，不做随机初始化。",
+      "exit_code": 0,
+      "duration_sec": 1.1622,
+      "source_report": "reports/search_logreg.json / reports/search_cluster.json",
+      "outputs": [
+        {
+          "path": "reports/figures/logreg_val_curve.png",
+          "exists": true,
+          "sha256": "ccd9f5fd090e40ddb5517d253eb0d5b97e3289ff641858ad06aac934a963460e",
+          "bytes": 82229
+        },
+        {
+          "path": "reports/figures/logreg_loss.png",
+          "exists": true,
+          "sha256": "d623f6fb72e45634cd59b99e458ae4da2dc292a8c9a6822fa0045568eab9b225",
+          "bytes": 220579
+        },
+        {
+          "path": "reports/figures/kmeans_inertia.png",
+          "exists": true,
+          "sha256": "48b7edbc1ef6f904b8336a74c6e028ee644c3498d29dc1af46d9673262f2ba4f",
+          "bytes": 88948
+        },
+        {
+          "path": "reports/figures/kmeans_silhouette.png",
+          "exists": true,
+          "sha256": "50b5a14de27b9ec9eb0f8d6fc5fbc5059c98ba3922b7f85b3aba9f015df9911b",
+          "bytes": 72865
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "id": "unittest",
+      "title": "全量 unittest 回归",
+      "command": "python -m unittest discover -s tests -v",
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "seeds": {},
+      "seed_note": "测试使用各自显式固定种子；无外部网络调用。",
+      "exit_code": 0,
+      "duration_sec": 0.9366,
+      "source_report": null,
+      "outputs": [],
+      "status": "passed"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "reports/data_audit.json",
+      "exists": true,
+      "sha256": "8611e58a0bf14ae68f8539966619984d6a22c5236ff98bcc7866c9e3032fcab4",
+      "bytes": 5345
+    },
+    {
+      "path": "reports/data_audit.md",
+      "exists": true,
+      "sha256": "90fc2e4900d3f322eb9ded9c1cb08cdc94f26ab93fc067bf2a94dabc30838bb5",
+      "bytes": 3258
+    },
+    {
+      "path": "reports/label_audit.csv",
+      "exists": true,
+      "sha256": "56ead15ff2680aa99a2e93c86d88ab685021c3d63f0479e5ea60b52982142eec",
+      "bytes": 12926
+    },
+    {
+      "path": "reports/search_logreg.json",
+      "exists": true,
+      "sha256": "50fc56e64f0685d73b9904971b65e426f44c99ad288a1f95c28c30a6c318ebed",
+      "bytes": 24111
+    },
+    {
+      "path": "reports/search_logreg.md",
+      "exists": true,
+      "sha256": "50c8de10beb15d4be353465e1dfa0fd2c5099f734d194ca2ea32f5534e3c1cd5",
+      "bytes": 2713
+    },
+    {
+      "path": "reports/curves/logreg.csv",
+      "exists": true,
+      "sha256": "4c1ef8c4e511ff5be2c6623621c41e8014131ce09236be52ba6bebbe31f40345",
+      "bytes": 456903
+    },
+    {
+      "path": "reports/search_cluster.json",
+      "exists": true,
+      "sha256": "c29febb7c7b40fe226ce9df726875022b360a40155f2acfc91e46a9f274a54de",
+      "bytes": 13038
+    },
+    {
+      "path": "reports/search_cluster.md",
+      "exists": true,
+      "sha256": "c472724361c55657f3e6280399b39065a45346193905bfea940ce3bed8c55881",
+      "bytes": 2497
+    },
+    {
+      "path": "reports/curves/kmeans.csv",
+      "exists": true,
+      "sha256": "d303dd8ce75e411236eddc49fb6502a92cf02ec178e078f38f4e1169f74c34c1",
+      "bytes": 7148
+    },
+    {
+      "path": "reports/supervised.json",
+      "exists": true,
+      "sha256": "66f64d857bfaa73b9acbbac115f21d4afcd91b1d6db3b364105bd1e7878e8713",
+      "bytes": 1349
+    },
+    {
+      "path": "reports/supervised.md",
+      "exists": true,
+      "sha256": "b2fc18e2f40aa53f071e90c7de257f405ea89e1b57ce38c4518cb884d7a00926",
+      "bytes": 841
+    },
+    {
+      "path": "reports/cluster.json",
+      "exists": true,
+      "sha256": "26a0841862e213f4f9b742562033f04e665de08ca93481eabfbbd67a12822b21",
+      "bytes": 565
+    },
+    {
+      "path": "reports/cluster.md",
+      "exists": true,
+      "sha256": "e1100941f0ff49e95814f4b869947296baa962d28a196beb1d81bb6f777b6ccb",
+      "bytes": 251
+    },
+    {
+      "path": "reports/recommend.json",
+      "exists": true,
+      "sha256": "b0426e52132ef8bdfaa2adfdfa09da30c2682f5eb02fb466d533e6b28c005953",
+      "bytes": 1170
+    },
+    {
+      "path": "reports/recommend.md",
+      "exists": true,
+      "sha256": "48ae767bc4414c3cb5ff1a528529da826b2a2fd53445636592cd1fc73f7600ec",
+      "bytes": 448
+    },
+    {
+      "path": "reports/llm.json",
+      "exists": true,
+      "sha256": "f900692606f10416e236443df5c0befe3a2434beed08d3d1b260279a387ac2fb",
+      "bytes": 283
+    },
+    {
+      "path": "reports/llm.md",
+      "exists": true,
+      "sha256": "6f9ff645409d7d214ea21cee62382b4092c43b253ca535c531589cb94b3251d5",
+      "bytes": 242
+    },
+    {
+      "path": "reports/llm_compare.json",
+      "exists": true,
+      "sha256": "93e400153b48fad057894d2c4db1ab167114f2433457ef7fd71a2ecee281fade",
+      "bytes": 2186
+    },
+    {
+      "path": "reports/llm_compare.md",
+      "exists": true,
+      "sha256": "c89970bd9970f2fda0e649f07fdfcf1735340bf676ff9fd7b49dded3de4c0398",
+      "bytes": 1640
+    },
+    {
+      "path": "reports/coldstart_before.json",
+      "exists": true,
+      "sha256": "209c0f18a8bf9fd0e7e98cb913e8fd8f19f0802f9a7b6cd09052f3395b4ca29e",
+      "bytes": 14115
+    },
+    {
+      "path": "reports/coldstart_before.md",
+      "exists": true,
+      "sha256": "29b458a14eddd2636d53eedac5aac7d87fd87afd872c446f74877536e9f7d824",
+      "bytes": 3705
+    },
+    {
+      "path": "reports/recommend_compare.json",
+      "exists": true,
+      "sha256": "84ce51334a76d56be85adea1c43d4e76b51d28d11d492bad2bd560b34b0685ea",
+      "bytes": 9085
+    },
+    {
+      "path": "reports/recommend_compare.md",
+      "exists": true,
+      "sha256": "79deb1dff4850dc3fbc4e052ae21333e5bc0d6c886b0288561e82189ae0f2db9",
+      "bytes": 3071
+    },
+    {
+      "path": "reports/figures/logreg_val_curve.png",
+      "exists": true,
+      "sha256": "ccd9f5fd090e40ddb5517d253eb0d5b97e3289ff641858ad06aac934a963460e",
+      "bytes": 82229
+    },
+    {
+      "path": "reports/figures/logreg_loss.png",
+      "exists": true,
+      "sha256": "d623f6fb72e45634cd59b99e458ae4da2dc292a8c9a6822fa0045568eab9b225",
+      "bytes": 220579
+    },
+    {
+      "path": "reports/figures/kmeans_inertia.png",
+      "exists": true,
+      "sha256": "48b7edbc1ef6f904b8336a74c6e028ee644c3498d29dc1af46d9673262f2ba4f",
+      "bytes": 88948
+    },
+    {
+      "path": "reports/figures/kmeans_silhouette.png",
+      "exists": true,
+      "sha256": "50b5a14de27b9ec9eb0f8d6fc5fbc5059c98ba3922b7f85b3aba9f015df9911b",
+      "bytes": 72865
+    }
+  ],
+  "summary": {
+    "planned_steps": 8,
+    "executed_steps": 8,
+    "passed_steps": 8,
+    "failed_steps": 0,
+    "all_passed": true,
+    "failure": null,
+    "total_duration_sec": 26.6162
+  },
+  "log": {
+    "path": "reports/reproduce.log",
+    "exists": true,
+    "sha256": "b4553d400e49496837c42b71cdac4f0d7e23e84431620d0870db6e06d7fa2a21",
+    "bytes": 17192
+  },
+  "performance_benchmark": {
+    "included": false,
+    "reason": "requires a running local HTTP server; kept as a separate optional command",
+    "server_command": "python -m uvicorn app.main:app --host 127.0.0.1 --port 8777",
+    "benchmark_command": "python scripts/bench_api.py --label reproduce_after --base-url http://127.0.0.1:8777 --stage-profile --before-report reports/perf_before.json",
+    "existing_reports": [
+      {
+        "path": "reports/perf_before.json",
+        "exists": true,
+        "sha256": "70d7ce9119c6a31d043739ead844f33e57b07ba20d86374590d56efc2cc7f016",
+        "bytes": 15236
+      },
+      {
+        "path": "reports/perf_before.md",
+        "exists": true,
+        "sha256": "69125ba27af4b61242937d0a2053412775dad5b07325bbf6f4bd13554ffb8d1c",
+        "bytes": 3031
+      },
+      {
+        "path": "reports/perf_after.json",
+        "exists": true,
+        "sha256": "8c286ac00b284658b66ab7ab916598fb80660c314cf24593bf495500a5d8bd4b",
+        "bytes": 27198
+      },
+      {
+        "path": "reports/perf_after.md",
+        "exists": true,
+        "sha256": "e04728b0cf71d53a92eda2edc5fefef504a65663d5d9d6115bb4c75512238727",
+        "bytes": 5141
+      }
+    ]
+  },
+  "notes": [
+    "All paths in this manifest are relative to the repository root.",
+    "Output hashes describe this run; timing fields inside reports may vary between runs.",
+    "Metric values live in the source JSON/Markdown reports listed under each step.",
+    "The benchmark is intentionally excluded and has separate commands above."
+  ]
+}
