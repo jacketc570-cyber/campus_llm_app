@@ -14,9 +14,9 @@
         "inertia": 205.13022813352825,
         "iterations": 3,
         "converged": true,
-        "sec": 0.150018
+        "sec": 0.129777
       },
-      "duration_sec": 0.150034,
+      "duration_sec": 0.129796,
       "error": null
     },
     {
@@ -31,9 +31,9 @@
         "inertia": 205.13255698028348,
         "iterations": 7,
         "converged": true,
-        "sec": 0.285014
+        "sec": 0.245611
       },
-      "duration_sec": 0.285033,
+      "duration_sec": 0.245629,
       "error": null
     },
     {
@@ -48,9 +48,9 @@
         "inertia": 205.13255698028348,
         "iterations": 7,
         "converged": true,
-        "sec": 0.277027
+        "sec": 0.214002
       },
-      "duration_sec": 0.277047,
+      "duration_sec": 0.214018,
       "error": null
     },
     {
@@ -65,9 +65,9 @@
         "inertia": 194.63625374817207,
         "iterations": 5,
         "converged": true,
-        "sec": 0.183695
+        "sec": 0.160662
       },
-      "duration_sec": 0.183714,
+      "duration_sec": 0.160678,
       "error": null
     },
     {
@@ -82,9 +82,9 @@
         "inertia": 200.40234912051488,
         "iterations": 7,
         "converged": true,
-        "sec": 0.23342
+        "sec": 0.227952
       },
-      "duration_sec": 0.233437,
+      "duration_sec": 0.227968,
       "error": null
     },
     {
@@ -99,9 +99,9 @@
         "inertia": 200.1514401093509,
         "iterations": 17,
         "converged": true,
-        "sec": 0.556948
+        "sec": 0.507205
       },
-      "duration_sec": 0.556961,
+      "duration_sec": 0.50722,
       "error": null
     },
     {
@@ -116,9 +116,9 @@
         "inertia": 189.24506218337726,
         "iterations": 12,
         "converged": true,
-        "sec": 0.418424
+        "sec": 0.383936
       },
-      "duration_sec": 0.41844,
+      "duration_sec": 0.383951,
       "error": null
     },
     {
@@ -133,9 +133,9 @@
         "inertia": 188.46873523282486,
         "iterations": 18,
         "converged": true,
-        "sec": 0.621457
+        "sec": 0.55976
       },
-      "duration_sec": 0.621475,
+      "duration_sec": 0.559777,
       "error": null
     },
     {
@@ -150,9 +150,9 @@
         "inertia": 194.95770388789168,
         "iterations": 6,
         "converged": true,
-        "sec": 0.207049
+        "sec": 0.188962
       },
-      "duration_sec": 0.207066,
+      "duration_sec": 0.188978,
       "error": null
     },
     {
@@ -167,9 +167,9 @@
         "inertia": 186.830367247792,
         "iterations": 10,
         "converged": true,
-        "sec": 0.358836
+        "sec": 0.33004
       },
-      "duration_sec": 0.358851,
+      "duration_sec": 0.330058,
       "error": null
     },
     {
@@ -184,9 +184,9 @@
         "inertia": 186.2992577562404,
         "iterations": 6,
         "converged": true,
-        "sec": 0.214774
+        "sec": 0.195107
       },
-      "duration_sec": 0.214793,
+      "duration_sec": 0.195123,
       "error": null
     },
     {
@@ -201,9 +201,9 @@
         "inertia": 185.58660581942402,
         "iterations": 9,
         "converged": true,
-        "sec": 0.323775
+        "sec": 0.293307
       },
-      "duration_sec": 0.323791,
+      "duration_sec": 0.293334,
       "error": null
     },
     {
@@ -218,9 +218,9 @@
         "inertia": 183.5230842716527,
         "iterations": 11,
         "converged": true,
-        "sec": 0.416143
+        "sec": 0.377576
       },
-      "duration_sec": 0.416159,
+      "duration_sec": 0.377591,
       "error": null
     },
     {
@@ -235,9 +235,9 @@
         "inertia": 179.91244363485913,
         "iterations": 7,
         "converged": true,
-        "sec": 0.258809
+        "sec": 0.236181
       },
-      "duration_sec": 0.258825,
+      "duration_sec": 0.236195,
       "error": null
     },
     {
@@ -252,9 +252,9 @@
         "inertia": 182.6802682747942,
         "iterations": 6,
         "converged": true,
-        "sec": 0.222892
+        "sec": 0.203497
       },
-      "duration_sec": 0.222908,
+      "duration_sec": 0.203513,
       "error": null
     },
     {
@@ -269,9 +269,9 @@
         "inertia": 179.00090276051625,
         "iterations": 8,
         "converged": true,
-        "sec": 0.309665
+        "sec": 0.282743
       },
-      "duration_sec": 0.309686,
+      "duration_sec": 0.282759,
       "error": null
     },
     {
@@ -286,9 +286,9 @@
         "inertia": 176.43941007087824,
         "iterations": 8,
         "converged": true,
-        "sec": 0.307198
+        "sec": 0.281388
       },
-      "duration_sec": 0.307213,
+      "duration_sec": 0.281408,
       "error": null
     },
     {
@@ -303,9 +303,9 @@
         "inertia": 180.5328384050236,
         "iterations": 6,
         "converged": true,
-        "sec": 0.232553
+        "sec": 0.214855
       },
-      "duration_sec": 0.23257,
+      "duration_sec": 0.21487,
       "error": null
     },
     {
@@ -320,9 +320,9 @@
         "inertia": 177.57802872587172,
         "iterations": 13,
         "converged": true,
-        "sec": 0.524976
+        "sec": 0.482707
       },
-      "duration_sec": 0.524993,
+      "duration_sec": 0.482726,
       "error": null
     },
     {
@@ -337,9 +337,9 @@
         "inertia": 174.49557668566953,
         "iterations": 6,
         "converged": true,
-        "sec": 0.239423
+        "sec": 0.221476
       },
-      "duration_sec": 0.239438,
+      "duration_sec": 0.221493,
       "error": null
     },
     {
@@ -354,9 +354,9 @@
         "inertia": 177.47174204739434,
         "iterations": 14,
         "converged": true,
-        "sec": 0.560991
+        "sec": 0.520355
       },
-      "duration_sec": 0.561007,
+      "duration_sec": 0.520374,
       "error": null
     }
   ],
@@ -364,7 +364,7 @@
     "n_trials": 21,
     "n_ok": 21,
     "n_failed": 0,
-    "total_sec": 6.930701,
+    "total_sec": 6.283065,
     "completed": true
   },
   "data": {
