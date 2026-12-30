@@ -268,14 +268,19 @@ report/                      实验报告正文、定稿 PDF/DOCX 与排版页�
 - [docs/hyperparameter.md](docs/hyperparameter.md)：超参数实验说明
 - [docs/contribution.md](docs/contribution.md)：分工、贡献占比与答辩分工
 - [docs/repro_index.md](docs/repro_index.md)：报告数字到命令/seed/输出字段的索引
+- [docs/demo_script.md](docs/demo_script.md)：3–5 分钟演示口播稿、分镜、录屏清单与离线备用方案
 - [reports/verification.md](reports/verification.md)：C41 干净环境验收记录
 
 实验报告定稿见 [report/final_report.pdf](report/final_report.pdf)（19 页，含目录、
 页码、图表、分工与附录）；可编辑的 Markdown 正文见 [report/report.md](report/report.md)，
 Word 排版源为 [report/final_report.docx](report/final_report.docx)。
 导出流程：`python scripts/export_final_report.py` 生成 DOCX，用 LibreOffice
-转换为 PDF；目录页码的静态回填方式见脚本文件头。PPT 与演示脚本在 C44/C45
-交付后补充链接。
+转换为 PDF；目录页码的静态回填方式见脚本文件头。
+
+答辩材料：[report/答辩.pptx](report/答辩.pptx)（12 页）与
+[report/screenshots/](report/screenshots/)（5 张真实页面截图）；
+演示脚本与录屏清单见 [docs/demo_script.md](docs/demo_script.md)。
+录屏视频不进入 Git，录制后把链接填到该文档第 9 节。
 
 ## 8. 已知限制
 
