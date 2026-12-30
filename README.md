@@ -280,7 +280,7 @@ Word 排版源为 [report/final_report.docx](report/final_report.docx)。
 答辩材料：[report/答辩.pptx](report/答辩.pptx)（12 页）与
 [report/screenshots/](report/screenshots/)（5 张真实页面截图）；
 演示脚本与录屏清单见 [docs/demo_script.md](docs/demo_script.md)。
-录屏视频不进入 Git，录制后把链接填到该文档第 9 节。
+录屏视频不进入 Git，随课程资料包提交；实际信息见该文档第 9 节。
 
 ## 8. 已知限制
 
