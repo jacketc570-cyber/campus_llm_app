@@ -1,16 +1,18 @@
 # 面向校园社群的大模型推荐与内容审核平台
 
-## 实验报告（主体初稿）
+## 实验报告（定稿）
 
-- 团队：A（Chen WeiWen）与 B（廖世豪）
+- 团队：A（Chen WeiWen，GitHub `jacketc570-cyber`）与 B（廖世豪，GitHub `liaoshihao2026`）
 - 项目仓库：`jacketc570-cyber/campus_llm_app`
-- 报告日期：2026-12-29
-- 代码基线：`main` 的 `20a12cd`（C33–C36 合并后）；本报告的数据清单由 C37 生成
+- 报告日期：2026-12-30
+- 代码基线：`release/day10-submission` 的 `1af8374`（C42）；正式实验数据由 C37 生成，干净环境验收由 C41 完成
 - 数据生成 seed：`20260101`
+- 报告源文件：`report/report.md`；定稿 PDF：`report/final_report.pdf`
 
 > 数据来源约定：本报告的性能与实验数字均来自 `reports/` 下的 JSON/Markdown；
 > 表格后标明文件与字段。C37 的 `reports/manifest.json` 记录了 8 个复现步骤、
-> 输出文件 SHA256 和 62 个通过的 unittest。历史 `reports/baseline_rerun.json`
+> 输出文件 SHA256 和 62 个通过的 unittest。C41 在干净虚拟环境中复跑 62/62
+> 测试与 8/8 复现，见 `reports/verification.md`。历史 `reports/baseline_rerun.json`
 > 是 C08 对 baseline-v0 的隔离重跑快照，不能与当前修复后的 reports 混用。
 
 ## 摘要
@@ -36,7 +38,7 @@
   （表 5、表 6）。
 - LLM 审核在 200 条文本上的 Accuracy=`0.8250`、Macro-F1=`0.8091`；96 条
   flagged 的标签触发词支持从旧规则的 `64/96` 提升到 `96/96`。`96/200` 是
-  flagged coverage，不是证据正确率（表 8）。
+  flagged coverage，不是证据正确率（表 7）。
 - 性能优化后，单用户冷 P95 从 `1.438 ms` 降到 `1.089 ms`（-24.3%），批量冷
   P95 从 `4.257 ms` 降到 `2.302 ms`（-45.9%）；缓存从无界增长（600 条）变为
   256 条上限。代价是 batch_hot P95 上升 13.8%，报告如实保留（表 8）。
@@ -493,6 +495,12 @@ C37 的 `scripts/reproduce.py` 在当前仓库执行 8 个步骤：数据审计�
 全部通过，总耗时约 26.6 秒（本地机器）；每步的命令、seed、耗时、Git SHA 和
 输出文件 SHA256 都在 manifest 中，日志在 `reports/reproduce.log`。
 
+C41 又从零创建 `.venv` 并按 `requirements-dev.txt` 安装依赖复跑：62/62 测试、
+8/8 复现、真实 HTTP 冒烟全部通过；干净环境为 Python 3.12.14、NumPy 2.6.0
+（C37 正式报告为 NumPy 2.3.5），核心实验数值一致，只有 `supervised.json`
+并列模型行的顺序与计时字段不同。详细记录见 `reports/verification.md`，
+可复用冒烟脚本为 `scripts/smoke_release.py`。
+
 ```bash
 # 安装开发依赖后
 python -m unittest discover -s tests -v
@@ -530,6 +538,7 @@ reproduce 中。运行与 API 说明见 [README.md](../README.md) 与
 | 表 9 | 缓存观测 | `reports/perf_before.json`、`reports/perf_after.json` |
 | 表 10 | single_cold 阶段 P95 | `reports/perf_after.json → stage_profile / before_stage_profile` |
 | 表 11 | C08 台账当前处理摘要 | `docs/defect_register.md`、`tests/`、`reports/` |
+| 表 12 | 团队分工与贡献汇总 | `docs/contribution.md`、`git shortlog -sn --no-merges` |
 
 ## 12. 5 分钟演示提纲
 
@@ -550,15 +559,43 @@ reproduce 中。运行与 API 说明见 [README.md](../README.md) 与
    `python scripts/reproduce.py` 的 manifest 与 62 个测试。
 6. **4:20–5:00 局限与收尾**：无鉴权、内存态、mock 默认、字符 unigram/重复
    标签/时间跨度等数据边界，以及非生产 SLA；最后指向
-   `docs/performance.md`、`docs/api.md` 和 `reports/manifest.json`。
+    `docs/performance.md`、`docs/api.md` 和 `reports/manifest.json`。
 
-## 附：仓库交付物与数据来源
+## 13. 团队分工与贡献
 
+两位成员按任务交错完成工作，Git 作者与提交记录可核对。截至 C42 共 42 个非合并
+提交，A（Chen WeiWen）21 个、B（廖世豪）21 个；计划到 C46 双方各 23 个，任务
+与交付物一一对应。本项目没有逐项精确计时，贡献比例按任务分工、提交记录和
+交付物工程量综合评估；双方确认工作量相当，贡献占比为 A **50.0%** / B
+**50.0%**。完整分工、账号与依据见 [docs/contribution.md](../docs/contribution.md)；
+报告数字到命令、seed 与输出字段的对应关系见
+[docs/repro_index.md](../docs/repro_index.md)。
+
+**表 12：团队分工与贡献汇总**
+
+| 成员 | GitHub | 已完成任务（截至 C42） | 计划任务（至 C46） | 主要工程量 | 贡献占比 |
+|---|---|---:|---:|---|---:|
+| A（Chen WeiWen） | `jacketc570-cyber` | 21 | 23 | 评测协议与调参、SocialMF 修复与冷启动、LLM 证据与降级、推荐服务、性能基准、报告与验收 | 50.0% |
+| B（廖世豪） | `liaoshihao2026` | 21 | 23 | 数据与标签审计、K-Means 与图表、发布入池与缓存、LLM/推荐/API 测试、README/API、缺陷台账、贡献与复现索引 | 50.0% |
+| 合计 | — | 42 | 46 | — | 100.0% |
+
+来源：`docs/contribution.md` §4、`git shortlog -sn --no-merges`（C42 后 A 21 /
+B 21）。表内“已完成”不含 C43–C46 计划任务；贡献占比按双方确认的工程量口径
+记录，不拆分小时数。答辩分工：A 主讲系统、算法、LLM、性能与复现；B 主讲数据、
+测试、API/前端演示与发布。C43 报告由 A 定稿，C44 PPT 由 B 制作，C45 演示脚本
+由 A 编写，C46 仓库发布由 B 完成。
+
+## 附录：仓库交付物与数据来源
+
+- 报告定稿：`report/final_report.pdf`、`report/final_report.docx`、`report/report.md`、
+  `scripts/export_final_report.py`
+- 分工与复现索引：`docs/contribution.md`、`docs/repro_index.md`
 - 复现入口：`scripts/reproduce.py`、`reports/manifest.json`、`reports/reproduce.log`
 - 实验数据：`reports/*.json`、`reports/curves/*.csv`、`reports/figures/*.png`
 - 性能基准：`scripts/bench_api.py`、`reports/perf_before.*`、`reports/perf_after.*`
+- 验收与冒烟：`reports/verification.md`、`scripts/smoke_release.py`
 - 运行与 API：`README.md`、`docs/api.md`、`docs/performance.md`
-- 架构/数据/冷启动/缺陷：`docs/architecture.md`、`docs/data_dictionary.md`、
-  `docs/coldstart.md`、`docs/defect_register.md`
+- 架构：`docs/architecture.md`；数据字典：`docs/data_dictionary.md`
+- 冷启动：`docs/coldstart.md`；缺陷台账：`docs/defect_register.md`
 - 自动化测试：`tests/test_app.py`、`tests/test_llm.py`、`tests/test_recommend.py`
   等，共 62 个

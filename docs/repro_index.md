@@ -1,16 +1,16 @@
-# 实验复现索引（C42）
+# 实验复现索引（C42 建立，C43 定稿同步）
 
-- 索引对象：`report/report.md`（C39 主体初稿，C41 同步后的当前版本）
+- 索引对象：`report/report.md` 与 `report/final_report.pdf`（C43 定稿，表 1–表 12、图 1–图 4）
 - 正式实验数据：C37 重新生成的 `reports/*.json`；核验清单为 `reports/manifest.json`
 - 干净环境验收：`reports/verification.md`（C41）
 - 当前分支：`release/day10-submission`
-- 编写日期：2026-12-29
+- 编写日期：2026-12-29（C42）；同步日期：2026-12-30（C43）
 
-本索引覆盖 `report/report.md` 的 **表 1–表 11** 和 **图 1–图 4**。所有命令
+本索引覆盖 `report/report.md` 与定稿 PDF 的 **表 1–表 12** 和 **图 1–图 4**。所有命令
 均在仓库根目录执行；Windows 可直接用 `.venv\Scripts\python.exe`，Linux/macOS
 使用 `python`（或 `python3`）。运行实验前安装 `requirements-dev.txt`。
 
-## 1. 报告表 1–11
+## 1. 报告表 1–12
 
 | 报告位置 | 指标 / 当前值 | 复现命令 | seed / 样本 | 输出文件 / 字段 | 核验状态 |
 |---|---|---|---|---|---|
@@ -25,6 +25,7 @@
 | 表 9 缓存观测 | cache_size 600→256；capacity 256；TTL 60.0s；hits 620；misses 605；evictions 349；hit_rate 0.5061 | 同表 8 的 after 基准 | 同上；命中率包含热场景预热，不是生产命中率 | `reports/perf_after.json → server.stats_end` | 正式数据来自 C35；C41 冒烟缓存计数一致；349 是容量淘汰，不是 TTL 过期 |
 | 表 10 single_cold 阶段 P95 | 打分 0.4418→0.0034；候选生成 0.0556→0.0346；解释 0.0359→0.0201；service 0.5730→0.0785；service+序列化 0.6075→0.0992（完整行见报告表 10） | 同表 8 并加 `--stage-profile`；before stage 由 C35 嵌入 `perf_after.json` | 100 个 single_cold key；进程内 100 样本；不含 HTTP/FastAPI/uvicorn | `reports/perf_after.json → stage_profile / before_stage_profile` | 正式阶段数据来自 C35；C41 只做冒烟；P95 不可相加，不能把 service 0.0785 当成 HTTP P95 |
 | 表 11 缺陷处理摘要 | 状态汇总：已修复 10（D01–D10）、已缓解 1（D11）、已澄清 2（D12/D13）、保留 2（D14/D15）、未修复 1（D16） | `python -m unittest discover -s tests -v`；D01/D03 专项命令见 §3 | 各测试自己的固定 seed；D13 区分任务书表 2 / baseline_rerun / C37 | `docs/defect_register.md`；`reports/verification.md`；`tests/` | C41 干净环境 62/62；D14/D15/D16 未被写成已修复；D10 无真实浏览器自动化 |
+| 表 12 团队分工与贡献 | 截至 C42：42 个非合并提交（A 21 / B 21）；计划至 C46 各 23；贡献 A 50.0% / B 50.0% | `git rev-list --count --no-merges HEAD`；`git shortlog -sn --no-merges HEAD`；`git log --reverse --format='%h|%an|%s'` | 截至 C42；按任务与交付物工程量，不拆分小时 | `docs/contribution.md`；`report/report.md → §13` | C42 作者统计已核对；C43 写入报告并同步此表 |
 
 表 8–表 10 的口径特别说明：
 
@@ -107,8 +108,11 @@ before 端到端数据在 C33 快照；before 阶段数据由 C35 嵌入
   `reports/perf_after.json`（C35）；C41 的临时性能冒烟不进入正式报告。
 - `docs/hyperparameter.md` 已由 C41 同步为 C37 的当前选中参数 `lr=0.2`；
   本索引不引用历史 `lr=0.5` 或旧 test 数值。
-- **报告引用提醒**：当前 `report/report.md` 摘要中的 LLM 指标句末写了
-  `（表 8）`，而报告实际表题中 LLM 指标是 **表 7**、性能才是表 8。本索引按
-  实际表题使用表 7，未修改报告；C43 定稿时可修正该引用。
+- **报告引用已修正**：C42 指出的摘要表号问题（LLM 指标误写为表 8）已由 C43
+  改为 **表 7**；当前 `report/report.md`、`report/final_report.pdf` 与本索引的
+  表号一致。表 12 为 C43 新增的分工汇总，已补入索引。
+- 报告 PDF 由 `scripts/export_final_report.py` 读取 `report/report.md` 生成
+  `report/final_report.docx`，再用 LibreOffice 导出 `report/final_report.pdf`；
+  目录是静态目录，页码记录在 `report/toc_pages.json`。
 - 所有临时 worktree 输出、`perf_c41check` 和 C41 smoke 输出均不是正式
   `reports/`；正式数据以 C37/C35 的已提交文件为准。

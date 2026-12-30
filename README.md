@@ -60,6 +60,8 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 `requirements-dev.txt` 在它基础上增加 `httpx`，因为 FastAPI `TestClient`
 需要 `httpx`；运行 unittest 或 `scripts/reproduce.py` 时必须使用
 `requirements-dev.txt`。
+报告导出使用独立的 `requirements-report.txt`（`python-docx`、`pypdf`），
+不参与服务和 62 个 unittest 的运行。
 
 ## 2. 启动与访问
 
@@ -242,6 +244,7 @@ ml/train.py                  离线训练与实验入口
 scripts/reproduce.py         8 步一键复现
 scripts/bench_api.py         推荐接口性能基准
 scripts/smoke_release.py     发布前真实 HTTP 冒烟（需全新服务）
+scripts/export_final_report.py 报告 Markdown → 排版 DOCX（供导出 PDF）
 scripts/audit_data.py        数据审计
 scripts/audit_labels.py      标签审计
 scripts/tune.py              超参数搜索
@@ -251,7 +254,7 @@ tests/                       unittest 测试
 data/                        固定用户、内容、交互与社交数据
 reports/                     JSON/Markdown 实验报告、图表、manifest、日志
 docs/                        架构、API、性能、冷启动等文档
-report/                      实验报告正文
+report/                      实验报告正文、定稿 PDF/DOCX 与排版页号
 ```
 
 主要文档：
@@ -263,9 +266,16 @@ report/                      实验报告正文
 - [docs/data_dictionary.md](docs/data_dictionary.md)：数据字段与口径
 - [docs/defect_register.md](docs/defect_register.md)：缺陷与修复记录
 - [docs/hyperparameter.md](docs/hyperparameter.md)：超参数实验说明
+- [docs/contribution.md](docs/contribution.md)：分工、贡献占比与答辩分工
+- [docs/repro_index.md](docs/repro_index.md)：报告数字到命令/seed/输出字段的索引
+- [reports/verification.md](reports/verification.md)：C41 干净环境验收记录
 
-完整实验报告正文见 [report/report.md](report/report.md)；课程提交材料中的
-最终 PDF、PPT 与演示视频以发布阶段交付物为准。
+实验报告定稿见 [report/final_report.pdf](report/final_report.pdf)（19 页，含目录、
+页码、图表、分工与附录）；可编辑的 Markdown 正文见 [report/report.md](report/report.md)，
+Word 排版源为 [report/final_report.docx](report/final_report.docx)。
+导出流程：`python scripts/export_final_report.py` 生成 DOCX，用 LibreOffice
+转换为 PDF；目录页码的静态回填方式见脚本文件头。PPT 与演示脚本在 C44/C45
+交付后补充链接。
 
 ## 8. 已知限制
 
